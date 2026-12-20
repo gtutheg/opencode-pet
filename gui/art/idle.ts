@@ -190,3 +190,36 @@ export function props(activity: Activity, t: number): Props {
       }
   }
 }
+
+/** Being yanked about: the whole figure swings from the top and jerks, with sweat flying. */
+export function struggle(body: Shape[], t: number): Shape[] {
+  const angle = wave(t) * 0.2 + wave(t * 3) * 0.07
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  const jerk = wave(t * 4) * 2.5
+  // Shrunk a little, so the swing stays inside the picture.
+  const size = 0.82
+  const move = ([x, y]: Point): Point => {
+    const [dx, dy] = [(x - 50) * size, (y - 8) * size]
+    return [50 + dx * cos - dy * sin + jerk, 10 + dx * sin + dy * cos]
+  }
+  const swung = body.map((shape): Shape => {
+    if (shape.kind === "ellipse") {
+      const [x, y] = move([shape.x, shape.y])
+      return { ...shape, x, y, rx: shape.rx * size, ry: shape.ry * size }
+    }
+    const points = shape.points.map(move)
+    return shape.kind === "line" ? { ...shape, points, from: shape.from * size, to: shape.to * size } : { ...shape, points }
+  })
+  const fly = (offset: number) => (t * 2 + offset) % 1
+  return [
+    ...swung,
+    ...[-1, 1].flatMap((side) => {
+      const k = fly(side > 0 ? 0 : 0.5)
+      return [
+        oval(50 + side * (32 + k * 14), 26 - k * 14, 2.2, 3.4, "#7fd0ff", true),
+        line("#c9d4e5", [[50 + side * 40, 52], [50 + side * 47, 49]], 1),
+        line("#c9d4e5", [[50 + side * 41, 62], [50 + side * 48, 63]], 1),
+      ]
+    }),
+  ]
+}

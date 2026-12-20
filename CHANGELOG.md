@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.9.1 - 2026-12-20
+
+### Changed
+- A carried pet swings and struggles, and does nothing else while carried or on its way home.
+
 ## 0.9.0 - 2026-12-20
 
 ### Added

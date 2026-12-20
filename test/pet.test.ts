@@ -126,3 +126,11 @@ test("the way home depends on where the pet was let go", () => {
   assert.ok(Math.abs(steps[jump - 1]!.x - middle.x) < 10 && Math.abs(steps[jump - 1]!.y - middle.y) < 10)
   assert.deepEqual(steps.at(-1), { ...home, way: "walk", ladder: 0, done: true })
 })
+
+test("a carried pet does nothing but struggle", () => {
+  for (const pose of ["idle", "work"] as const) {
+    assert.deepEqual(draw("cat", pose, 0.3, "read", true), draw("cat", pose, 0.3, undefined, true))
+    assert.notDeepEqual(draw("cat", pose, 0.3, undefined, true), draw("cat", pose, 0.3))
+    assert.notDeepEqual(draw("cat", pose, 0.1, undefined, true), draw("cat", pose, 0.4, undefined, true))
+  }
+})

@@ -49,6 +49,13 @@ test("the pet can be carried, then returns by parachute or ladder", async (t) =>
   // The pet and the speed label.
   assert.deepEqual(render().children.map((child: any) => child.kind), ["canvas", "canvas"])
 
+  // Held, it struggles: the picture differs from the resting one.
+  const resting = JSON.stringify(node("pet").shapes)
+  node("pet").onPointerDown({ x: 60, y: 60 })
+  assert.notEqual(JSON.stringify(node("pet").shapes), resting)
+  node("pet").onPointerUp({})
+  t.mock.timers.tick(30_000)
+
   /** Presses the middle of the picture, then moves it by (dx, dy) and lets go. */
   const drag = (dx: number, dy: number) => {
     node("pet").onPointerDown({ x: 60, y: 60 })

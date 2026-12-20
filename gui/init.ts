@@ -89,8 +89,8 @@ export default plugin.defineWindow((ctx) => {
   /** Only trouble is put into words; everything else the picture already shows. */
   const trouble = (current: Snapshot, size: number) =>
     current.pose === "error" ? [ui.text(current.caption, { size, color: "status-danger" })] : []
-  const picture = (current: Snapshot) =>
-    paint(draw(current.species, current.pose, (Date.now() % LOOP) / LOOP, doing(current)))
+  const picture = (current: Snapshot, activity = doing(current), held = false) =>
+    paint(draw(current.species, current.pose, (Date.now() % (held ? LOOP / 3 : LOOP)) / (held ? LOOP / 3 : LOOP), activity, held))
 
   const portrait = (current: Snapshot, size: number) =>
     ui.canvas({
@@ -216,7 +216,8 @@ export default plugin.defineWindow((ctx) => {
         cursor: grip?.target === "pet" ? "grabbing" : "grab",
         label: `${current.name}, ${current.caption}`,
         help: "Drag to play. Alt + drag to move for good.",
-        shapes: picture(current),
+        // Carried it struggles; on the way home it just travels.
+        shapes: picture(current, grip?.target === "pet" || trip ? undefined : doing(current), grip?.target === "pet"),
         ...handlers("pet", { x: width - PET, y: height - PET }),
       }),
       ui.canvas(

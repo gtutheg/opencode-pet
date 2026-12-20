@@ -1,7 +1,7 @@
 // The companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
 import type { Species } from "../../src/core/pet.ts"
 import type { Pose } from "../../src/core/pose.ts"
-import { props, shift, type Activity } from "./idle.ts"
+import { props, shift, struggle, type Activity } from "./idle.ts"
 import type { Point, Shape } from "./shapes.ts"
 
 const ink = "#141c2c"
@@ -32,17 +32,21 @@ interface Scene {
   dx: number
   /** Eyes shut for a nap. */
   asleep: boolean
+  /** Picked up with the mouse. */
+  held: boolean
 }
 
-function scene(pose: Pose, t: number, asleep: boolean): Scene {
+function scene(pose: Pose, t: number, asleep: boolean, held: boolean): Scene {
   const dy =
     pose === "success" ? -Math.abs(wave(t)) * 4
     : pose === "work" ? wave(t * 2) * 1.2
     : wave(t) * 1.5
-  return { t, pose, dy, dx: pose === "error" ? wave(t * 4) * 1.6 : 0, asleep }
+  return { t, pose, dy, dx: pose === "error" ? wave(t * 4) * 1.6 : 0, asleep, held }
 }
 
-function eye({ t, pose, asleep }: Scene, x: number, y: number, size: number, iris: string, side: number): Shape[] {
+function eye({ t, pose, asleep, held }: Scene, x: number, y: number, size: number, iris: string, side: number): Shape[] {
+  // Screwed shut: > <
+  if (held) return [line(ink, [[x + side * size * 0.7, y - size * 0.6], [x - side * size * 0.5, y], [x + side * size * 0.7, y + size * 0.6]], 1.8)]
   if (pose === "success") {
     return [line(ink, [[x - size, y + 2], [x, y - size * 0.6], [x + size, y + 2]], 1.8)]
   }
@@ -67,7 +71,8 @@ function eye({ t, pose, asleep }: Scene, x: number, y: number, size: number, iri
   return shapes
 }
 
-function mouth({ pose, t }: Scene, x: number, y: number): Shape[] {
+function mouth({ pose, t, held }: Scene, x: number, y: number): Shape[] {
+  if (held) return [oval(x, y + 1.5, 4, 3.5 + wave(t * 2), "#7a2236", true)]
   if (pose === "success") return [oval(x, y + 1, 5, 3.5 + Math.abs(wave(t)), "#7a2236", true), oval(x, y + 3, 3, 1.6, pink)]
   if (pose === "error") return [oval(x, y + 1.5, 3.5, 3 + wave(t * 4), "#7a2236", true)]
   if (pose === "think") return [line(ink, [[x - 3, y + 1], [x + 3, y]], 1)]
@@ -498,7 +503,7 @@ function hex(s: Scene): Shape[] {
 
 /** A big dark chibi eye with a heavy upper lid and two highlights. */
 function chibiEye(s: Scene, x: number, y: number, side: number, iris: string, glow: string): Shape[] {
-  if (s.pose === "success" || s.pose === "error" || s.asleep || (s.pose === "idle" && s.t > 0.84)) {
+  if (s.pose === "success" || s.pose === "error" || s.held || s.asleep || (s.pose === "idle" && s.t > 0.84)) {
     return eye(s, x, y, 7, iris, side)
   }
   const lookX = s.pose === "work" ? wave(s.t * 2) * 1.2 : s.pose === "think" ? 1.6 : 0
@@ -628,7 +633,7 @@ function chibiGirl(s: Scene, look: Look): Shape[] {
     oval(x + 17, 47 + dy, 3.4, 1.8, "#f6b9a8"),
     oval(x, 45.5 + dy, 0.8, 0.8, "#a9775f"),
     // A small frown while watching and working.
-    ...(pose === "idle" || pose === "work"
+    ...((pose === "idle" || pose === "work") && !s.held
       ? [line(look.lips, [[x - 2.6, 51 + dy], [x, 49.6 + dy], [x + 2.6, 51 + dy]], 0.8)]
       : mouth(s, x, 49 + dy)),
     // Blunt bangs and the side locks that frame the face.
@@ -650,9 +655,11 @@ function chibiGirl(s: Scene, look: Look): Shape[] {
 const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime, anna }
 
 /** `activity` only shows while nothing is running. */
-export function draw(species: Species, pose: Pose, t: number, activity?: Activity): Shape[] {
-  const doing = pose === "idle" ? activity : undefined
-  const s = scene(pose, t, doing === "nap")
+export function draw(species: Species, pose: Pose, t: number, activity?: Activity, held = false): Shape[] {
+  // Nothing else is on its mind while it is being carried.
+  const doing = pose === "idle" && !held ? activity : undefined
+  const s = scene(pose, t, doing === "nap", held)
+  if (held) return struggle(CHARACTERS[species](s), t)
   const body = [...CHARACTERS[species](s), ...effects(s)]
   if (!doing) return body
   const { behind, front, dx, dy } = props(doing, t)
