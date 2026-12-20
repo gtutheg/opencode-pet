@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.6.1 - 2026-12-20
+
+### Changed
+- A rate limit ("Too many requests") is shown apart from other errors.
+
 ## 0.6.0 - 2026-12-20
 
 ### Removed

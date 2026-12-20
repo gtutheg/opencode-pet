@@ -31,6 +31,9 @@ export function sprite(species: Species, pose: Pose, frame: number, { cols, rows
   return cells
 }
 
+/** Being throttled is not a fault: waiting fixes it, so it is labelled apart from real errors. */
+const RATE_LIMIT = /too many requests|rate.?limit|\b429\b/i
+
 export function caption(pet: Pet, pose: Pose, problem?: string): string {
   if (pose === "work") return "bug hunting…"
   if (pose === "think") return "thinking…"
@@ -38,7 +41,8 @@ export function caption(pet: Pet, pose: Pose, problem?: string): string {
     // Provider messages can be long and multi-line.
     const text = problem?.replace(/[\p{C}\s]+/gu, " ").trim()
     if (!text) return "PANIC!"
-    return text.length > 90 ? `${text.slice(0, 89)}…` : text
+    const labelled = `${RATE_LIMIT.test(text) ? "⏳ Rate limit" : "⚠ Error"}: ${text}`
+    return labelled.length > 90 ? `${labelled.slice(0, 89)}…` : labelled
   }
   if (pose === "success") return "SUCCESS!"
   const mood = moodOf(pet)

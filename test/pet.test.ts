@@ -4,7 +4,7 @@ import { care, cleanName, createPet, normalize, reward, SPECIES, tick } from "..
 import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
 import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
-import { bar, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
+import { bar, caption, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
 const HOUR = 3_600_000
 
@@ -116,4 +116,11 @@ test("a retry keeps the pet panicked with the message until output returns", () 
   activity = step(activity, { type: "recovered", session: "a" }, 1)
   assert.equal(poseAt(activity, 1), "think")
   assert.equal(problemAt(activity, 1), undefined)
+})
+
+test("a rate limit is labelled apart from other errors", () => {
+  const pet = createPet(0)
+  assert.equal(caption(pet, "error", "Too many requests."), "⏳ Rate limit: Too many requests.")
+  assert.equal(caption(pet, "error", "Invalid API key"), "⚠ Error: Invalid API key")
+  assert.ok(caption(pet, "error", "x".repeat(200)).length <= 90)
 })
