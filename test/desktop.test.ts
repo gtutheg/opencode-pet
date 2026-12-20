@@ -22,7 +22,7 @@ test("every frame fits the desktop canvas budget", () => {
   }
 })
 
-test("the 2.x server rewards work and follows the session", async () => {
+test("the 2.x server follows the session and measures its speed", async () => {
   const hooks: Record<string, (event: any) => unknown> = {}
   let methods: any
   const queue = [
@@ -53,8 +53,6 @@ test("the 2.x server rewards work and follows the session", async () => {
   await done
   const state = await methods.state({})
   assert.equal(state.pose, "success")
-  // The repeated event counts once.
-  assert.equal(state.food, 4)
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.
   assert.deepEqual(state.speeds, { s: "40 t/s" })
 })

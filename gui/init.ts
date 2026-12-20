@@ -38,8 +38,8 @@ export default plugin.defineWindow((ctx) => {
     }
   }
 
-  async function act(method: "care" | "species", input: object) {
-    const result = await call(method, input)
+  async function choose(species: string | undefined) {
+    const result = await call("species", { species })
     if (result?.message) notice = result.message
     await refresh()
   }
@@ -63,9 +63,6 @@ export default plugin.defineWindow((ctx) => {
       shapes: operations(draw(current.species, current.pose, (Date.now() % LOOP) / LOOP), (hex) => ui.hex(hex)),
     })
 
-  const button = (view: any, text: string, action: string) =>
-    ui.button({ text, size: "small", onPress: view.Handler(() => void act("care", { action })) })
-
   ctx.AddPanel({
     id: "main",
     title: "Pet",
@@ -79,12 +76,10 @@ export default plugin.defineWindow((ctx) => {
           portrait(pet, 260),
           ui.text(pet.caption, { color: pet.pose === "error" ? "status-danger" : "text-weak" }),
           ui.text(speedOf(pet, props.sessionId), { size: 16, weight: "semibold" }),
-          ui.text(`Food ${pet.food}`, { size: 12, color: "text-weak" }),
-          ui.row({ gap: 8 }, [button(view, "Feed", "feed"), button(view, "Play", "play"), button(view, "Nap", "nap")]),
           ui.segmented({
             value: pet.species,
             items: ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"].map((id) => ({ id, value: id, label: id })),
-            onChange: view.Handler((event: { value?: string }) => void act("species", { species: event.value })),
+            onChange: view.Handler((event: { value?: string }) => void choose(event.value)),
           }),
           ui.text(notice, { size: 12, color: "text-weak" }),
         ])

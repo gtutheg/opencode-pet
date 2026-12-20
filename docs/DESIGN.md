@@ -17,7 +17,7 @@ entrypoints.
 ```
             ┌──────────────── OpenCode ────────────────┐
  events ──► │ src/server.ts            src/tui.tsx     │ ◄── slash commands
- hooks      │ food, agent tools        sidebar, home   │
+ hooks      │ agent tools              sidebar, home   │
             └──────────┬──────────────────┬────────────┘
                        ▼                  ▼
                     src/store.ts  (lock + atomic write)
@@ -25,21 +25,21 @@ entrypoints.
                                ▼
                  ~/.local/share/opencode-pet/pet.json
                                ▲
-                    src/core/*  pure game rules
+                    src/core/*  pure pet logic
 ```
 
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
-| `src/core/pet.ts` | State, decay, care actions | nothing |
+| `src/core/pet.ts` | Name and character, validation | nothing |
 | `src/core/pose.ts` | Turn session events into a pose | nothing |
-| `src/core/view.ts` | Animation frames, captions, bars, text card | `pet.ts`, `art` |
+| `src/core/view.ts` | Animation frames, captions, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
 | `gui/art/characters.ts` | The characters, per pose and time | `shapes.ts` |
 | `gui/init.ts` | Desktop panel and sidebar pet | `art`, server RPC |
 | `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
-| `src/server.ts` | React to coding activity, expose agent tools | `store`, plugin API |
-| `src/tui.tsx` | Sidebar, home screen, commands, toasts | `store`, TUI API |
+| `src/server.ts` | Expose agent tools; entry point for both hosts | `store`, plugin API |
+| `src/tui.tsx` | Sidebar, home screen, commands | `store`, TUI API |
 
 ## Two hosts
 
@@ -51,33 +51,17 @@ so the drawings live there and the pet state comes over RPC.
 
 ## Key decisions
 
-1. **Pure core.** Every rule is a function of `(state, now)`, so it is testable
+1. **Pure core.** Poses and speed are functions of `(state, event, now)`, so they are testable
    without OpenCode, timers or a file system.
 2. **One shared file, safe writes.** Server, TUI and parallel OpenCode windows
    all write the same pet. Each change is a read-modify-write under a lock
    directory, saved with temp file + rename. A damaged file is backed up, not
    silently overwritten.
-3. **Lazy time.** No background game loop: stat decay is computed from
-   `updatedAt` whenever the state is read or changed. Offline decay is capped at
-   24 hours and the pet never dies.
-4. **Free interaction.** Slash commands run locally in the TUI. Agent tools
+3. **Free interaction.** Slash commands run locally in the TUI. Agent tools
    exist only for when you ask the model about the pet.
-5. **No farming.** Its own tools earn nothing, and a finished turn is rewarded
-   only if that session really did something.
-6. **No build step.** OpenCode runs TypeScript directly.
-
-## Game rules
-
-| Activity | Effect |
-| --- | --- |
-| Turn finished after real work | +1 food |
-| Session error | happiness −5 |
-
-| Care action | Effect | Limit |
-| --- | --- | --- |
-| Feed | fullness +25 | costs 1 food |
-| Play | happiness +20, energy −15 | needs 15 energy |
-| Nap | energy +40 | once per 10 minutes |
+4. **Not a game.** The pet only reflects what the agent is doing; the file keeps
+   its name and character.
+5. **No build step.** OpenCode runs TypeScript directly.
 
 ## Out of scope
 

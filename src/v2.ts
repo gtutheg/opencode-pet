@@ -1,6 +1,6 @@
 // Server part for OpenCode 2.x, which the desktop app runs.
 import type { Snapshot } from "../gui/snapshot.ts"
-import { care, cleanName, reward, SPECIES, tick, type Activity, type Care, type Species } from "./core/pet.ts"
+import { cleanName, SPECIES, type Species } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
@@ -38,7 +38,6 @@ const DELTAS: Record<string, boolean> = {
 let activity = rest
 let meters: Meters = new Map()
 const seen = new Set<string>()
-const worked = new Set<string>()
 
 const signal = (next: Signal) => (activity = step(activity, next, Date.now()))
 
@@ -50,15 +49,6 @@ function first(id: string) {
   return true
 }
 
-// The pet must never break a coding session, so failures are only logged.
-async function earn(kind: Activity) {
-  try {
-    await update((pet, now) => ({ pet: reward(pet, kind, now) }))
-  } catch (error) {
-    console.warn(`opencode-pet: ${error}`)
-  }
-}
-
 export async function snapshot(): Promise<Snapshot> {
   const pet = await load()
   const pose = poseAt(activity, Date.now())
@@ -66,22 +56,13 @@ export async function snapshot(): Promise<Snapshot> {
     name: pet.name,
     species: pet.species,
     pose,
-    caption: caption(pet, pose, problemAt(activity, Date.now())),
-    fullness: Math.round(pet.fullness),
-    energy: Math.round(pet.energy),
-    happiness: Math.round(pet.happiness),
-    food: pet.food,
+    caption: caption(pose, problemAt(activity, Date.now())),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
   }
 }
 
-async function act(action: Care) {
-  const result = await update((pet, now) => care(pet, action, now))
-  return { ok: result.ok, message: result.message }
-}
-
 async function choose(species: Species) {
-  await update((pet, now) => ({ pet: { ...tick(pet, now), species } }))
+  await update((pet) => ({ pet: { ...pet, species } }))
   return { ok: true, message: `Your pet is now a ${species}.` }
 }
 
@@ -98,14 +79,12 @@ export async function setup(ctx: Context) {
       id: "opencode-pet",
       methods: {
         state: { input: object(), output: { type: "object" } },
-        care: { input: object({ action: { enum: ["feed", "play", "nap"] } }), output: { type: "object" } },
         species: { input: object({ species: { enum: [...SPECIES] } }), output: { type: "object" } },
       },
       events: {},
     },
     {
       state: async () => ({ ...(await snapshot()) }),
-      care: async (input) => act((input as { action: Care }).action),
       species: async (input) => choose((input as { species: Species }).species),
     },
   )
@@ -118,19 +97,13 @@ export async function setup(ctx: Context) {
       execute: async () => ({ content: card(await load()) }),
     })
     editor.add({
-      name: "pet_care",
-      description: "Feed, play with, or put the user's virtual pet to nap. Use only when the user asks.",
-      input: object({ action: { type: "string", enum: ["feed", "play", "nap"] } }),
-      execute: async (input) => ({ content: (await act((input as { action: Care }).action)).message }),
-    })
-    editor.add({
       name: "pet_rename",
       description: "Rename the user's virtual pet. Use only when the user asks.",
       input: object({ name: { type: "string" } }),
       execute: async (input) => {
         const name = cleanName((input as { name: unknown }).name)
         if (!name) return { content: "That name is empty." }
-        await update((pet, now) => ({ pet: { ...tick(pet, now), name } }))
+        await update((pet) => ({ pet: { ...pet, name } }))
         return { content: `The pet is now called ${name}.` }
       },
     })
@@ -138,7 +111,6 @@ export async function setup(ctx: Context) {
 
   await ctx.tool.hook("execute.before", (event) => {
     if (event.tool.startsWith("pet_")) return
-    worked.add(event.sessionID)
     signal({ type: "tool", session: event.sessionID })
   })
 
@@ -179,19 +151,9 @@ export async function setup(ctx: Context) {
       }
       if (event.type === "session.execution.started") signal({ type: "busy", session })
       if (event.type === "session.reasoning.started") signal({ type: "think", session })
-      if (event.type === "session.execution.succeeded") {
-        signal({ type: "idle", session })
-        // Only a turn that used a tool earns food.
-        if (worked.delete(session)) await earn("turn")
-      }
-      if (event.type === "session.execution.failed") {
-        signal({ type: "error", session, message: error?.message })
-        await earn("error")
-      }
-      if (event.type === "session.execution.interrupted") {
-        signal({ type: "stop", session })
-        worked.delete(session)
-      }
+      if (event.type === "session.execution.succeeded") signal({ type: "idle", session })
+      if (event.type === "session.execution.failed") signal({ type: "error", session, message: error?.message })
+      if (event.type === "session.execution.interrupted") signal({ type: "stop", session })
     }
   }
   void listen().catch((error) => {

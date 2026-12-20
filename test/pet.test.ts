@@ -1,50 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { care, cleanName, createPet, normalize, reward, SPECIES, tick } from "../src/core/pet.ts"
+import { cleanName, normalize, SPECIES } from "../src/core/pet.ts"
 import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
 import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
-import { bar, caption, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
+import { caption, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
-const HOUR = 3_600_000
-
-test("decay is capped at 24 hours and ignores a clock that goes backwards", () => {
-  const pet = createPet(0)
-  assert.deepEqual(tick(pet, 24 * HOUR).fullness, tick(pet, 1000 * HOUR).fullness)
-  assert.equal(tick(createPet(HOUR), 0).fullness, 80)
-})
-
-test("a finished turn gives food", () => {
-  const pet = reward(createPet(0), "turn", 0)
-  assert.equal(pet.food, 4)
-})
-
-test("feeding needs food and hunger", () => {
-  assert.equal(care({ ...createPet(0), food: 0 }, "feed", 0).ok, false)
-  assert.equal(care({ ...createPet(0), fullness: 100 }, "feed", 0).ok, false)
-  const fed = care({ ...createPet(0), fullness: 50 }, "feed", 0)
-  assert.equal(fed.pet.fullness, 75)
-  assert.equal(fed.pet.food, 2)
-})
-
-test("napping has a cooldown", () => {
-  const first = care(createPet(HOUR), "nap", HOUR)
-  assert.equal(first.ok, true)
-  assert.equal(care(first.pet, "nap", HOUR + 60_000).ok, false)
-  assert.equal(care(first.pet, "nap", HOUR + 11 * 60_000).ok, true)
-})
-
-test("tired pets cannot play", () => {
-  assert.equal(care({ ...createPet(0), energy: 10 }, "play", 0).ok, false)
-})
-
-test("normalize repairs bad data and strips escapes from names", () => {
-  const pet = normalize({ name: "\u001b[31mBo", species: "shark", food: 999, energy: "x" }, 0)
-  assert.equal(pet.name, "[31mBo")
-  assert.equal(pet.species, "cat")
-  assert.equal(normalize({ species: "robot" }, 0).species, "octopus")
-  assert.equal(pet.food, 20)
-  assert.equal(pet.energy, 80)
+test("normalize repairs bad data, drops old fields and strips escapes from names", () => {
+  const pet = normalize({ name: "\u001b[31mBo", species: "shark", food: 9, xp: 40 })
+  assert.deepEqual(pet, { version: 1, name: "[31mBo", species: "cat" })
+  assert.equal(normalize({ species: "robot" }).species, "octopus")
   assert.equal(cleanName("   "), undefined)
 })
 
@@ -91,11 +56,6 @@ test("an error is not celebrated, and a subagent finishing is not the end", () =
   assert.equal(step(activity, { type: "idle", session: "a" }, 2), activity)
 })
 
-test("bars have a fixed width", () => {
-  assert.equal(bar(-1), "░".repeat(10))
-  assert.equal(bar(500), "█".repeat(10))
-})
-
 test("speed is estimated while streaming and exact afterwards", () => {
   const delta = (at: number) => ({ type: "delta", message: "m", text: "x".repeat(200), reasoning: false, at }) as const
   let meter = measure(measure(silent, delta(0)), delta(1000))
@@ -119,8 +79,7 @@ test("a retry keeps the pet panicked with the message until output returns", () 
 })
 
 test("a rate limit is labelled apart from other errors", () => {
-  const pet = createPet(0)
-  assert.equal(caption(pet, "error", "Too many requests."), "⏳ Rate limit: Too many requests.")
-  assert.equal(caption(pet, "error", "Invalid API key"), "⚠ Error: Invalid API key")
-  assert.ok(caption(pet, "error", "x".repeat(200)).length <= 90)
+  assert.equal(caption("error", "Too many requests."), "⏳ Rate limit: Too many requests.")
+  assert.equal(caption("error", "Invalid API key"), "⚠ Error: Invalid API key")
+  assert.ok(caption("error", "x".repeat(200)).length <= 90)
 })

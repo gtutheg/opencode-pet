@@ -14,7 +14,7 @@ Node.js 22.18 or newer runs the TypeScript sources directly; there is no build s
 
 | Folder | Contents |
 | --- | --- |
-| `src/core` | game rules, poses, speed meter; pure functions only |
+| `src/core` | pet state, poses, speed meter; pure functions only |
 | `src` | storage, the 1.x and 2.x server parts, the terminal UI |
 | `gui` | the desktop panel and the character drawings |
 | `test` | `node:test` suites |

@@ -5,7 +5,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import { promisify } from "node:util"
-import { reward } from "../src/core/pet.ts"
 import { load, statePath, update } from "../src/store.ts"
 
 const root = await mkdtemp(join(tmpdir(), "pet-"))
@@ -19,25 +18,23 @@ test("the state path can be overridden", () => {
 test("concurrent updates from several processes are not lost", async () => {
   const file = join(root, "shared", "pet.json")
   const store = new URL("../src/store.ts", import.meta.url).href
-  const rules = new URL("../src/core/pet.ts", import.meta.url).href
   const script = `
     import { update } from ${JSON.stringify(store)}
-    import { reward } from ${JSON.stringify(rules)}
     const file = ${JSON.stringify(file)}
-    await Promise.all(Array.from({ length: 5 }, () =>
-      update((pet, now) => ({ pet: reward(pet, "turn", now) }), file)))
+    await Promise.all(Array.from({ length: 3 }, () =>
+      update((pet) => ({ pet: { ...pet, name: pet.name + "x" } }), file)))
   `
   const run = () => promisify(execFile)(process.execPath, ["--input-type=module", "-e", script])
   await Promise.all([run(), run(), run()])
-  // 3 to start with, plus one for each of the 15 updates.
-  assert.equal((await load(file)).food, 18)
+// One letter for each of the 9 updates.
+  assert.equal((await load(file)).name, "Pixel" + "x".repeat(9))
   assert.deepEqual(await readdir(join(root, "shared")), ["pet.json"])
 })
 
 test("a damaged file is backed up", async () => {
   const file = join(root, "damaged.json")
   await writeFile(file, "{ nope")
-  await update((pet, now) => ({ pet: reward(pet, "turn", now) }), file)
-  assert.equal((await load(file)).food, 4)
+  await update((pet) => ({ pet: { ...pet, name: "Bo" } }), file)
+  assert.equal((await load(file)).name, "Bo")
   assert.ok((await readdir(root)).some((name) => name.startsWith("damaged.json.corrupt-")))
 })

@@ -75,7 +75,7 @@ Its GUI plugin API is experimental and may change between releases.
 
 ### Terminal UI
 
-Add the same entry to `opencode.json` (server part and agent tools) **and** to `tui.json`
+Add the same entry to `opencode.json` (agent tools) **and** to `tui.json`
 (the pet on screen and the slash commands), then restart OpenCode.
 
 ### Update and uninstall
@@ -94,7 +94,7 @@ with the current speed and the character picker.
 
 | Command | What it does |
 | --- | --- |
-| `/pet` | Show the pet's status |
+| `/pet` | Show the pet |
 | `/pet-rename` | Give it a name (up to 16 characters) |
 | `/pet-species` | Choose a character |
 
@@ -103,8 +103,8 @@ The pictures need true colour. They are 36×18 cells from 50 terminal rows,
 
 ### Asking the agent
 
-"How is my pet?" or "rename my pet to Pixel" use the `pet_status`, `pet_care`
-and `pet_rename` tools. This is a normal model turn.
+"Show my pet" or "rename my pet to Pixel" use the `pet_status` and
+`pet_rename` tools. This is a normal model turn.
 
 ### Reading the speed
 
@@ -129,7 +129,6 @@ estimate speed and does not store any conversation content.
 | --- | --- |
 | No pet in the app | the plugin is enabled under Settings > Extensions > Plugins; restart the app |
 | No pet in the terminal | the entry in `tui.json`; do not start with `--pure` |
-| No reaction to tools | the entry in `opencode.json`; `npm install` was run |
 | Terminal sidebar hidden | it needs a wide enough terminal and an open session |
 
 ## Development

@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.7.0 - 2026-12-20
+
+### Removed
+- The game: food, Feed, Play and Nap (buttons, commands and the `pet_care` tool),
+  and the hungry, tired and mood states.
+
 ## 0.6.1 - 2026-12-20
 
 ### Changed

@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
-import { createPet, normalize, tick, type Pet } from "./core/pet.ts"
+import { createPet, normalize, type Pet } from "./core/pet.ts"
 
 const STALE_LOCK = 10_000
 const LOCK_TIMEOUT = 15_000
@@ -29,24 +29,23 @@ async function retry<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-async function read(file: string, now: number): Promise<{ pet: Pet; damaged: boolean }> {
+async function read(file: string): Promise<{ pet: Pet; damaged: boolean }> {
   let text: string
   try {
     text = await retry(() => readFile(file, "utf8"))
   } catch (error) {
-    if (code(error) === "ENOENT") return { pet: createPet(now), damaged: false }
+    if (code(error) === "ENOENT") return { pet: createPet(), damaged: false }
     throw error
   }
   try {
-    return { pet: normalize(JSON.parse(text), now), damaged: false }
+    return { pet: normalize(JSON.parse(text)), damaged: false }
   } catch {
-    return { pet: createPet(now), damaged: true }
+    return { pet: createPet(), damaged: true }
   }
 }
 
-/** Read-only snapshot with time decay applied. */
-export async function load(file = statePath(), now = Date.now()): Promise<Pet> {
-  return tick((await read(file, now)).pet, now)
+export async function load(file = statePath()): Promise<Pet> {
+  return (await read(file)).pet
 }
 
 async function lock(file: string): Promise<() => Promise<void>> {
@@ -73,16 +72,15 @@ async function lock(file: string): Promise<() => Promise<void>> {
 
 /** Atomic read-modify-write. `change` receives the latest saved pet. */
 export async function update<T extends { pet: Pet }>(
-  change: (pet: Pet, now: number) => T,
+  change: (pet: Pet) => T,
   file = statePath(),
 ): Promise<T> {
   const release = await lock(file)
   try {
-    const now = Date.now()
-    const { pet, damaged } = await read(file, now)
+    const { pet, damaged } = await read(file)
     // Keep a damaged file for manual recovery instead of overwriting it.
-    if (damaged) await retry(() => rename(file, `${file}.corrupt-${now}`))
-    const result = change(pet, now)
+    if (damaged) await retry(() => rename(file, `${file}.corrupt-${Date.now()}`))
+    const result = change(pet)
     const temp = `${file}.${process.pid}.tmp`
     await writeFile(temp, JSON.stringify(result.pet, null, 2) + "\n", "utf8")
     await retry(() => rename(temp, file))

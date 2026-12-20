@@ -7,10 +7,6 @@ export interface Snapshot {
   species: Species
   pose: Pose
   caption: string
-  fullness: number
-  energy: number
-  happiness: number
-  food: number
   /** Ready-made label such as "42 t/s", by session id. */
   speeds: Record<string, string>
 }

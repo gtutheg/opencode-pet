@@ -1,6 +1,6 @@
 import { draw } from "../../gui/art/characters.ts"
 import { render, type Run } from "../art/raster.ts"
-import { moodOf, type Pet, type Species } from "./pet.ts"
+import type { Pet, Species } from "./pet.ts"
 import type { Pose } from "./pose.ts"
 
 export type { Run }
@@ -34,7 +34,7 @@ export function sprite(species: Species, pose: Pose, frame: number, { cols, rows
 /** Being throttled is not a fault: waiting fixes it, so it is labelled apart from real errors. */
 const RATE_LIMIT = /too many requests|rate.?limit|\b429\b/i
 
-export function caption(pet: Pet, pose: Pose, problem?: string): string {
+export function caption(pose: Pose, problem?: string): string {
   if (pose === "work") return "bug hunting…"
   if (pose === "think") return "thinking…"
   if (pose === "error") {
@@ -45,26 +45,7 @@ export function caption(pet: Pet, pose: Pose, problem?: string): string {
     return labelled.length > 90 ? `${labelled.slice(0, 89)}…` : labelled
   }
   if (pose === "success") return "SUCCESS!"
-  const mood = moodOf(pet)
-  if (mood === "hungry") return "feed me…"
-  if (mood === "tired") return "sleepy…"
-  return `watching · ${mood}`
+  return "watching"
 }
 
-export function bar(value: number, width = 10): string {
-  const filled = Math.round((Math.min(100, Math.max(0, value)) / 100) * width)
-  return "█".repeat(filled) + "░".repeat(width - filled)
-}
-
-export function summary(pet: Pet): string[] {
-  return [
-    `${pet.name} · ${pet.species}`,
-    `Mood      ${moodOf(pet)}`,
-    `Fullness  ${bar(pet.fullness)} ${Math.round(pet.fullness)}`,
-    `Energy    ${bar(pet.energy)} ${Math.round(pet.energy)}`,
-    `Happiness ${bar(pet.happiness)} ${Math.round(pet.happiness)}`,
-    `Food      ${pet.food}`,
-  ]
-}
-
-export const card = (pet: Pet) => summary(pet).join("\n")
+export const card = (pet: Pet) => `${pet.name} · ${pet.species}`

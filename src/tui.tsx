@@ -1,10 +1,10 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
-import { care, cleanName, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
+import { cleanName, SPECIES, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
-import { caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
+import { caption, card, FRAMES, sizeFor, sprite, type Size } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
 const REFRESH = 2_000
@@ -79,31 +79,17 @@ const tui: TuiPlugin = async (api) => {
   const toast = (message: string, variant: "info" | "success" | "warning" | "error" = "info") =>
     api.ui.toast({ title: "Pet", message, variant })
 
-  const show = (next: Pet) => {
-    setPet(next)
-  }
-
   const refresh = async () => {
     // An unreadable file keeps the last good frame; commands report errors.
-    await load().then(show, () => {})
+    await load().then(setPet, () => {})
   }
 
   const failed = (error: unknown) => toast(`Could not save the pet: ${error}`, "error")
 
-  const act = async (action: Care) => {
-    try {
-      const result = await update((current, now) => care(current, action, now))
-      show(result.pet)
-      toast(result.message, result.ok ? "success" : "warning")
-    } catch (error) {
-      failed(error)
-    }
-  }
-
   const change = async (patch: Partial<Pick<Pet, "name" | "species">>, message: string) => {
     try {
-      const result = await update((current, now) => ({ pet: { ...tick(current, now), ...patch } }))
-      show(result.pet)
+      const result = await update((current) => ({ pet: { ...current, ...patch } }))
+      setPet(result.pet)
       toast(message, "success")
     } catch (error) {
       failed(error)
@@ -116,7 +102,7 @@ const tui: TuiPlugin = async (api) => {
       api.ui.dialog.replace(() => (
         <box flexDirection="column" alignItems="center" paddingBottom={1}>
             <Show when={size()}>{(fit) => <Portrait pet={current} pose={pose()} frame={frame()} size={fit()} />}</Show>
-            <text fg={api.theme.current.text}>{summary(current).join("\n")}</text>
+            <text fg={api.theme.current.text}>{card(current)}</text>
             <text fg={api.theme.current.textMuted}>esc to close</text>
         </box>
       ))
@@ -166,9 +152,6 @@ const tui: TuiPlugin = async (api) => {
   api.keymap.registerLayer({
     commands: [
       command("pet", "Pet: status", status),
-      command("pet-feed", "Pet: feed", () => act("feed")),
-      command("pet-play", "Pet: play", () => act("play")),
-      command("pet-nap", "Pet: nap", () => act("nap")),
       command("pet-rename", "Pet: rename", rename),
       command("pet-species", "Pet: choose species", species),
     ],
@@ -184,7 +167,7 @@ const tui: TuiPlugin = async (api) => {
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
           {/* One line: a short terminal clips whatever follows it. */}
           <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>
-            {speed(props.session)} · {caption(current(), pose(), problem())}
+            {speed(props.session)} · {caption(pose(), problem())}
           </text>
         </box>
       )}
@@ -205,7 +188,7 @@ const tui: TuiPlugin = async (api) => {
               <box alignItems="center" paddingTop={1} flexShrink={0}>
                 <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
                 <text fg={ctx.theme.current.textMuted}>
-                  {current().name} · {caption(current(), pose(), problem())} · /pet
+                  {current().name} · {caption(pose(), problem())} · /pet
                 </text>
               </box>
             )}
