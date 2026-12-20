@@ -30,7 +30,10 @@ entrypoints.
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
 | `src/core/pet.ts` | State, decay, XP, levels, care actions | nothing |
-| `src/core/view.ts` | ASCII sprites, bars, text card | `pet.ts` |
+| `src/core/pose.ts` | Turn session events into a pose | nothing |
+| `src/core/view.ts` | Animation frames, captions, bars, text card | `pet.ts`, `art` |
+| `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
+| `src/art/characters.ts` | The four characters, per pose and time | `raster.ts` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | React to coding activity, expose agent tools | `store`, plugin API |
 | `src/tui.tsx` | Sidebar, home screen, commands, toasts | `store`, TUI API |
@@ -67,7 +70,7 @@ entrypoints.
 | Play | happiness +20, energy −15 | needs 15 energy |
 | Nap | energy +40 | once per 10 minutes |
 
-Level `L` starts at `25 × L × (L − 1)` XP. Stages: egg (level 1), baby (2–4),
+Level `L` starts at `25 × L × (L − 1)` XP. Stages: hatchling (level 1), baby (2–4),
 adult (5–9), elder (10+).
 
 ## Out of scope

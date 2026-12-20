@@ -1,17 +1,53 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
-import { createSignal, Show } from "solid-js"
+import { createSignal, For, Show } from "solid-js"
 import { care, cleanName, levelOf, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
-import { bar, card, sprite } from "./core/view.ts"
+import { poseAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
+import { bar, caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
 const REFRESH = 2_000
+const FRAME = 150
+
+function Portrait(props: { pet: Pet; pose: Pose; frame: number; size: Size }) {
+  return (
+    <box flexDirection="column" flexShrink={0}>
+      <For each={sprite(props.pet.species, props.pose, props.frame, props.size)}>
+        {(row) => (
+          <text>
+            <For each={row}>{(run) => <span style={{ fg: run.fg, bg: run.bg }}>{run.text}</span>}</For>
+          </text>
+        )}
+      </For>
+    </box>
+  )
+}
 
 const tui: TuiPlugin = async (api) => {
   const [pet, setPet] = createSignal<Pet>()
-  const [blink, setBlink] = createSignal(false)
+  const [pose, setPose] = createSignal<Pose>("idle")
+  const [frame, setFrame] = createSignal(0)
+  let activity = rest
   let level: number | undefined
-  let frame = 0
+  let ticks = 0
+  const size = () => sizeFor(api.renderer.height)
+
+  const signal = (next: Signal) => {
+    activity = step(activity, next, Date.now())
+    setPose(poseAt(activity, Date.now()))
+  }
+
+  api.event.on("session.status", ({ properties }) =>
+    signal({ type: properties.status.type === "idle" ? "idle" : "busy", session: properties.sessionID }),
+  )
+  api.event.on("session.idle", ({ properties }) => signal({ type: "idle", session: properties.sessionID }))
+  api.event.on("session.error", ({ properties }) => {
+    if (properties.error?.name !== "MessageAbortedError") signal({ type: "error", session: properties.sessionID })
+  })
+  api.event.on("message.part.updated", ({ properties: { part } }) => {
+    if (part.type === "tool" && part.state.status === "running") signal({ type: "tool", session: part.sessionID })
+    if (part.type === "reasoning" && !part.time.end) signal({ type: "think", session: part.sessionID })
+  })
 
   const toast = (message: string, variant: "info" | "success" | "warning" | "error" = "info") =>
     api.ui.toast({ title: "Pet", message, variant })
@@ -54,7 +90,11 @@ const tui: TuiPlugin = async (api) => {
     try {
       const current = await load()
       api.ui.dialog.replace(() => (
-        <api.ui.DialogAlert title="Your pet" message={card(current)} onConfirm={() => api.ui.dialog.clear()} />
+        <box flexDirection="column" alignItems="center" paddingBottom={1}>
+            <Show when={size()}>{(fit) => <Portrait pet={current} pose={pose()} frame={frame()} size={fit()} />}</Show>
+            <text fg={api.theme.current.text}>{summary(current).join("\n")}</text>
+            <text fg={api.theme.current.textMuted}>esc to close</text>
+        </box>
       ))
     } catch (error) {
       toast(`Could not read the pet: ${error}`, "error")
@@ -117,7 +157,8 @@ const tui: TuiPlugin = async (api) => {
           <text fg={props.theme.text}>
             <b>{current().name}</b> Lv {levelOf(current().xp)}
           </text>
-          <text fg={props.theme.accent}>{sprite(current(), blink()).join("\n")}</text>
+          <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
+          <text fg={props.theme.accent}>{caption(current(), pose())}</text>
           <text fg={props.theme.textMuted}>Full {bar(current().fullness)}</text>
           <text fg={props.theme.textMuted}>Nrg  {bar(current().energy)}</text>
           <text fg={props.theme.textMuted}>Joy  {bar(current().happiness)}</text>
@@ -138,8 +179,10 @@ const tui: TuiPlugin = async (api) => {
           <Show when={pet()}>
             {(current) => (
               <box alignItems="center" paddingTop={1} flexShrink={0}>
-                <text fg={ctx.theme.current.accent}>{sprite(current(), blink()).join("\n")}</text>
-                <text fg={ctx.theme.current.textMuted}>{current().name} · /pet</text>
+                <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
+                <text fg={ctx.theme.current.textMuted}>
+                  {current().name} · {caption(current(), pose())} · /pet
+                </text>
               </box>
             )}
           </Show>
@@ -150,10 +193,11 @@ const tui: TuiPlugin = async (api) => {
 
   await refresh()
   const timer = setInterval(() => {
-    frame++
-    setBlink(frame % 4 === 0)
-    void refresh()
-  }, REFRESH)
+    ticks++
+    setFrame(ticks % FRAMES)
+    setPose(poseAt(activity, Date.now()))
+    if (ticks % Math.round(REFRESH / FRAME) === 0) void refresh()
+  }, FRAME)
   api.lifecycle.onDispose(() => clearInterval(timer))
 }
 

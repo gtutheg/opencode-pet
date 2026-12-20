@@ -1,8 +1,8 @@
 // Pure game rules: no I/O, no clocks. Every function takes `now` (ms epoch).
 
-export const SPECIES = ["cat", "dragon", "robot"] as const
+export const SPECIES = ["chameleon", "octopus", "fox", "cat"] as const
 export type Species = (typeof SPECIES)[number]
-export type Stage = "egg" | "baby" | "adult" | "elder"
+export type Stage = "hatchling" | "baby" | "adult" | "elder"
 export type Mood = "happy" | "content" | "hungry" | "tired" | "sad"
 export type Activity = "tool" | "edit" | "turn" | "error"
 export type Care = "feed" | "play" | "nap"
@@ -27,6 +27,9 @@ const HOUR = 3_600_000
 const OFFLINE_CAP = 24 * HOUR
 /** Change per hour of wall-clock time. */
 const DRIFT = { fullness: -4, happiness: -2, energy: 6 }
+
+/** Species names saved by 0.1. */
+const RENAMED: Record<string, Species> = { dragon: "chameleon", robot: "octopus" }
 
 const clamp = (value: number, max = 100) => Math.min(max, Math.max(0, value))
 
@@ -57,7 +60,7 @@ export function normalize(input: unknown, now: number): Pet {
   return {
     version: 1,
     name: cleanName(raw.name) ?? base.name,
-    species: SPECIES.find((s) => s === raw.species) ?? base.species,
+    species: SPECIES.find((s) => s === raw.species) ?? RENAMED[String(raw.species)] ?? base.species,
     xp: num("xp", base.xp),
     food: num("food", base.food, FOOD_LIMIT),
     fullness: num("fullness", base.fullness, 100),
@@ -131,7 +134,7 @@ export function levelOf(xp: number): number {
 }
 
 export function stageOf(level: number): Stage {
-  if (level < 2) return "egg"
+  if (level < 2) return "hatchling"
   if (level < 5) return "baby"
   if (level < 10) return "adult"
   return "elder"

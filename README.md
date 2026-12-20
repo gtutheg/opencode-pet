@@ -3,19 +3,15 @@
 A virtual pet for [OpenCode](https://opencode.ai). It lives in your terminal,
 grows as you code, and costs **no model tokens** to play with.
 
-```
- /\_/\
-( ^.^ )
- > ^ <
- (")_(")~
-```
+![The characters as drawn in the terminal](docs/sprites.png)
 
 ## Features
 
-- Three species (cat, dragon, robot), each growing from egg to elder
+- Four characters: chameleon, octopus, fox and cat, animated in colour
+- Five live poses that follow what OpenCode is doing
 - XP and food earned from real activity: tool calls, file edits, finished turns
 - Fullness, energy, happiness and mood that change over time
-- Animated pet in the sidebar and on the home screen, with level-up toasts
+- Shown in the sidebar and on the home screen, with level-up toasts
 - Slash commands that run locally, plus optional agent tools
 - One pet shared safely across all projects and open windows
 
@@ -64,12 +60,25 @@ To uninstall, remove the two entries. Delete the state file to reset the pet.
 | `/pet-play` | Play (uses energy, adds happiness) |
 | `/pet-nap` | Nap (restores energy, every 10 minutes) |
 | `/pet-rename` | Give it a name (up to 16 characters) |
-| `/pet-species` | Choose cat, dragon or robot |
+| `/pet-species` | Choose chameleon, octopus, fox or cat |
 
 The sidebar shows **Full** (fullness), **Nrg** (energy) and **Joy** (happiness).
 
 You can also ask the agent ("how is my pet?"). It uses the `pet_status`,
 `pet_care` and `pet_rename` tools; this is a normal model turn.
+
+## Poses
+
+| Pose | When |
+| --- | --- |
+| Watching | nothing is running |
+| Thinking | the model is reasoning or about to answer |
+| Bug hunting | a tool is running |
+| Panic | a session error (not when you press Esc) |
+| Success | the last running session has finished |
+
+The pictures need a terminal with true colour. They are 36×18 cells from 50
+terminal rows, 28×14 from 36 rows, and hidden on shorter terminals.
 
 ## How it grows
 
@@ -82,7 +91,7 @@ You can also ask the agent ("how is my pet?"). It uses the `pet_status`,
 
 | Level | 1 | 2–4 | 5–9 | 10+ |
 | --- | --- | --- | --- | --- |
-| Stage | egg | baby | adult | elder |
+| Stage | hatchling | baby | adult | elder |
 
 Level `L` starts at `25 × L × (L − 1)` XP. Over time fullness drops 4 and
 happiness 2 per hour, while energy recovers 6. At most 24 hours of absence are
@@ -104,6 +113,12 @@ Nothing is sent over the network.
 - **The sidebar is hidden:** it needs a wide enough terminal and an open session.
 - **One-shot `opencode run`:** the process can exit before the turn-finished
   reward is saved. Tool XP still counts.
+
+## Artwork
+
+The characters are drawn from vector shapes in `src/art/characters.ts` and
+rasterised to quadrant block characters at runtime. `node tools/preview.ts
+out.png` renders them to an image.
 
 ## Development
 

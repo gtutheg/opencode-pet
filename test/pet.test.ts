@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { care, cleanName, createPet, levelOf, normalize, reward, SPECIES, tick, xpForLevel } from "../src/core/pet.ts"
-import { bar, sprite } from "../src/core/view.ts"
+import { HOLD, poseAt, rest, step } from "../src/core/pose.ts"
+import { render } from "../src/art/raster.ts"
+import { bar, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
 const HOUR = 3_600_000
 
@@ -47,20 +49,54 @@ test("normalize repairs bad data and strips escapes from names", () => {
   const pet = normalize({ name: "\u001b[31mBo", species: "shark", xp: -5, food: 999, energy: "x" }, 0)
   assert.equal(pet.name, "[31mBo")
   assert.equal(pet.species, "cat")
+  assert.equal(normalize({ species: "dragon" }, 0).species, "chameleon")
   assert.equal(pet.xp, 0)
   assert.equal(pet.food, 20)
   assert.equal(pet.energy, 80)
   assert.equal(cleanName("   "), undefined)
 })
 
-test("every species and stage has a narrow sprite without placeholders", () => {
+test("every species is animated in every pose and keeps its size", () => {
+  const size = sizeFor(40)!
   for (const species of SPECIES) {
-    for (const level of [1, 2, 5, 10]) {
-      const lines = sprite({ ...createPet(0), species, xp: xpForLevel(level) })
-      assert.ok(lines.length > 0)
-      for (const line of lines) assert.ok(line.length <= 16 && !line.includes("@"), line)
+    for (const pose of ["idle", "work", "think", "error", "success"] as const) {
+      const frames = Array.from({ length: FRAMES }, (_, frame) => sprite(species, pose, frame, size))
+      assert.ok(new Set(frames.map((frame) => JSON.stringify(frame))).size > 3, `${species} ${pose}`)
+      for (const rows of frames) {
+        assert.equal(rows.length, size.rows)
+        for (const row of rows) assert.equal([...row.map((run) => run.text).join("")].length, size.cols)
+      }
     }
   }
+})
+
+test("cells keep transparency and pick quadrant glyphs", () => {
+  const left = render([{ kind: "poly", color: "#ff0000", points: [[0, 0], [50, 0], [50, 100], [0, 100]] }], 1, 1)
+  assert.deepEqual(left, [[{ text: "▌", fg: "#ff0000", bg: undefined }]])
+  assert.equal(sizeFor(20), undefined)
+})
+
+test("poses follow the session", () => {
+  let activity = step(rest, { type: "busy", session: "a" }, 0)
+  assert.equal(poseAt(activity, 0), "think")
+  activity = step(activity, { type: "tool", session: "a" }, 0)
+  activity = step(activity, { type: "busy", session: "a" }, 0)
+  assert.equal(poseAt(activity, 0), "work")
+  activity = step(activity, { type: "idle", session: "a" }, 0)
+  assert.equal(poseAt(activity, 0), "success")
+  assert.equal(poseAt(activity, HOLD.success), "idle")
+})
+
+test("an error is not celebrated, and a subagent finishing is not the end", () => {
+  let activity = step(rest, { type: "busy", session: "a" }, 0)
+  activity = step(activity, { type: "tool", session: "b" }, 0)
+  activity = step(activity, { type: "idle", session: "b" }, 0)
+  assert.equal(poseAt(activity, 0), "think")
+  activity = step(activity, { type: "error", session: "a" }, 0)
+  activity = step(activity, { type: "idle", session: "a" }, 1)
+  assert.equal(poseAt(activity, 1), "error")
+  // A repeated idle event changes nothing.
+  assert.equal(step(activity, { type: "idle", session: "a" }, 2), activity)
 })
 
 test("bars have a fixed width", () => {

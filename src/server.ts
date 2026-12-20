@@ -31,7 +31,9 @@ const server: Plugin = async ({ client }) => {
 
     event: async ({ event }) => {
       if (event.type === "file.edited") await earn("edit")
-      if (event.type === "session.error") await earn("error")
+      // Pressing Esc is reported as an error too, but nothing went wrong.
+      if (event.type === "session.error" && event.properties.error?.name !== "MessageAbortedError")
+        await earn("error")
       if (event.type === "session.idle" && active.delete(event.properties.sessionID)) await earn("turn")
     },
 
