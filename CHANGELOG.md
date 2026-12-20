@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.10.0 - 2026-12-20
+
+### Added
+- `/pet-speed` and `/pet-song` hide or show the speed and the song title.
+
 ## 0.9.2 - 2026-12-20
 
 ### Fixed

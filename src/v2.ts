@@ -61,6 +61,8 @@ export async function snapshot(listen: () => Snapshot["song"] = playing): Promis
     ...(pet.place && { place: pet.place }),
     ...(pet.speedPlace && { speedPlace: pet.speedPlace }),
     ...(song && { song }),
+    ...(pet.hideSong && { hideSong: true }),
+    ...(pet.hideSpeed && { hideSpeed: true }),
     pose,
     caption: caption(pose, problemAt(activity, Date.now())),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
@@ -78,6 +80,12 @@ async function move(target: "pet" | "speed", spot: unknown) {
   return { ok: Boolean(place), message: "" }
 }
 
+async function toggle(what: "song" | "speed") {
+  const key = what === "song" ? "hideSong" : "hideSpeed"
+  await update((pet) => ({ pet: { ...pet, [key]: !pet[key] } }))
+  return { ok: true, message: "" }
+}
+
 const object = (properties: Record<string, unknown> = {}) => ({
   type: "object" as const,
   properties,
@@ -92,6 +100,7 @@ export async function setup(ctx: Context) {
       methods: {
         state: { input: object(), output: { type: "object" } },
         species: { input: object({ species: { enum: [...SPECIES] } }), output: { type: "object" } },
+        toggle: { input: object({ what: { enum: ["song", "speed"] } }), output: { type: "object" } },
         place: {
           input: object({ target: { enum: ["pet", "speed"] }, x: { type: "number" }, bottom: { type: "number" } }),
           output: { type: "object" },
@@ -102,6 +111,7 @@ export async function setup(ctx: Context) {
     {
       state: async () => ({ ...(await snapshot()) }),
       species: async (input) => choose((input as { species: Species }).species),
+      toggle: async (input) => toggle((input as { what: "song" | "speed" }).what),
       place: async (input) => move((input as { target: "pet" | "speed" }).target, input),
     },
   )

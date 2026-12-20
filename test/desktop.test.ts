@@ -54,6 +54,11 @@ test("the 2.x server follows the session and measures its speed", async () => {
   await done
   const state = await snapshot(() => undefined)
   assert.equal(state.pose, "success")
+  // The labels can be switched off and on again.
+  await methods.toggle({ what: "speed" })
+  assert.equal((await snapshot(() => undefined)).hideSpeed, true)
+  await methods.toggle({ what: "speed" })
+  assert.equal((await snapshot(() => undefined)).hideSpeed, undefined)
   // The host refuses a reply with an `undefined` anywhere in it.
   assert.deepStrictEqual(state, JSON.parse(JSON.stringify(state)))
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.

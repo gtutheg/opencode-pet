@@ -101,6 +101,8 @@ speed under it.
 | Alt + drag the pet | it stays where you put it, also after a restart |
 | Alt + drag the speed label | the label moves there for good |
 | `/pet` | opens the **Pet** panel with the speed and the character picker |
+| `/pet-speed` | hides or shows the speed label |
+| `/pet-song` | hides or shows the song title (the headphones stay) |
 
 While something plays on the computer (Windows), the pet wears headphones when
 idle, and the song's title and artist appear above the speed.
@@ -112,6 +114,7 @@ idle, and the song's title and artist appear above the speed.
 | `/pet` | Show the pet |
 | `/pet-rename` | Give it a name (up to 16 characters) |
 | `/pet-species` | Choose a character |
+| `/pet-speed` | Hide or show the speed |
 
 The pictures need true colour. They are 36×18 cells from 50 terminal rows,
 28×14 from 36 rows, and hidden on shorter terminals.

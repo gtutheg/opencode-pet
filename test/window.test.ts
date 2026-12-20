@@ -112,4 +112,10 @@ test("the pet can be carried, then returns by parachute or ladder", async (t) =>
   drag(100, -100)
   t.mock.timers.tick(30_000)
   assert.deepEqual(node("pet").pin, moved)
+
+  // With both labels switched off only the pet is left.
+  Object.assign(state, { hideSpeed: true, hideSong: true, song: { title: "A", artist: "B" } })
+  t.mock.timers.tick(5_000)
+  await new Promise((done) => setImmediate(done))
+  assert.equal(node("speed"), undefined)
 })

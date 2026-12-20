@@ -205,7 +205,12 @@ export default plugin.defineWindow((ctx) => {
         ui.canvas({ key: "chute", pin: { left: spot.x + 5, top: spot.y - 90 }, w: 110, h: 110, viewBox: [100, 100], shapes: paint(parachute()) }),
       )
     }
-    const song = current.song
+    const song = current.hideSong ? undefined : current.song
+    const lines = [
+      ...(song ? [ui.text(`♪ ${song.artist ? `${song.artist} – ` : ""}${song.title}`, { size: 11, color: "text-weak" })] : []),
+      ...trouble(current, 11),
+      ...(current.hideSpeed ? [] : [ui.text(speedOf(current, session), { size: 12, weight: "semibold" })]),
+    ]
     return ui.box({ w: width, h: height }, [
       ...extras,
       ui.canvas({
@@ -221,25 +226,24 @@ export default plugin.defineWindow((ctx) => {
         shapes: picture(current, grip?.target === "pet" || trip ? undefined : doing(current), grip?.target === "pet"),
         ...handlers("pet", { x: width - PET, y: height - PET }),
       }),
-      ui.canvas(
-        {
-          key: "speed",
-          pin: { left: label.x, top: label.y },
-          w: LABEL.w,
-          h: LABEL.h,
-          cursor: "move",
-          help: "Alt + drag to move.",
-          shapes: [],
-          ...handlers("speed", { x: width - LABEL.w, y: height - LABEL.h }),
-        },
-        [
-          ui.col({ w: LABEL.w, align: "center", gap: 2 }, [
-            ...(song ? [ui.text(`♪ ${song.artist ? `${song.artist} – ` : ""}${song.title}`, { size: 11, color: "text-weak" })] : []),
-            ...trouble(current, 11),
-            ui.text(speedOf(current, session), { size: 12, weight: "semibold" }),
-          ]),
-        ],
-      ),
+      // Nothing to say, nothing to drag.
+      ...(lines.length
+        ? [
+            ui.canvas(
+              {
+                key: "speed",
+                pin: { left: label.x, top: label.y },
+                w: LABEL.w,
+                h: LABEL.h,
+                cursor: "move",
+                help: "Alt + drag to move.",
+                shapes: [],
+                ...handlers("speed", { x: width - LABEL.w, y: height - LABEL.h }),
+              },
+              [ui.col({ w: LABEL.w, align: "center", gap: 2 }, lines)],
+            ),
+          ]
+        : []),
     ])
   }
 
@@ -297,4 +301,13 @@ export default plugin.defineWindow((ctx) => {
     slash: { name: "pet" },
     run: () => Layout.TogglePanel("main"),
   })
+
+  for (const [what, name] of [["song", "pet-song"], ["speed", "pet-speed"]] as const) {
+    ctx.AddCommand({
+      id: what,
+      title: `Pet: show or hide the ${what === "song" ? "song title" : "speed"}`,
+      slash: { name },
+      run: () => void call("toggle", { what }),
+    })
+  }
 })

@@ -143,6 +143,8 @@ const tui: TuiPlugin = async (api) => {
       />
     ))
 
+  const toggleSpeed = () => update((pet) => ({ pet: { ...pet, hideSpeed: !pet.hideSpeed } }))
+
   const command = (slash: string, title: string, run: () => unknown) => ({
     name: `pet.${slash}`,
     title,
@@ -159,6 +161,7 @@ const tui: TuiPlugin = async (api) => {
       command("pet", "Pet: status", status),
       command("pet-rename", "Pet: rename", rename),
       command("pet-species", "Pet: choose species", species),
+      command("pet-speed", "Pet: show or hide the speed", toggleSpeed),
     ],
   })
 

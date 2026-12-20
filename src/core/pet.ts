@@ -10,6 +10,9 @@ export interface Pet {
   /** Where the floating pet and the speed label were moved to, if they were. */
   place?: Place
   speedPlace?: Place
+  /** Labels switched off by command. */
+  hideSong?: boolean
+  hideSpeed?: boolean
 }
 
 /** Measured from the left and bottom edges, so it holds when the window resizes. */
@@ -39,6 +42,8 @@ export function normalize(input: unknown): Pet {
     species: SPECIES.find((s) => s === raw.species) ?? RENAMED[String(raw.species)] ?? base.species,
     ...(place && { place }),
     ...(speedPlace && { speedPlace }),
+    ...(raw.hideSong === true && { hideSong: true }),
+    ...(raw.hideSpeed === true && { hideSpeed: true }),
   }
 }
 
