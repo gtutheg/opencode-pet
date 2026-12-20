@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are listed here. Dates are in ISO format.
+
+## 0.4.0 - 2026-12-20
+
+### Added
+- Three characters: dragon, Hex and anime.
+- Tokens-per-second counter under the pet, kept separately per session.
+- The pet panics on model errors and retries and shows the message.
+
+### Removed
+- The fullness, energy and happiness bars in the desktop panel and terminal sidebar.
+
+## 0.3.0 - 2026-12-20
+
+### Added
+- Desktop app support (OpenCode 2.x): animated panel, sidebar pet, agent tools.
+
+## 0.2.0 - 2026-12-20
+
+### Added
+- Animated characters (chameleon, octopus, fox, cat) with five activity poses.
+
+## 0.1.0 - 2026-12-20
+
+### Added
+- First version for the terminal UI: XP, food, care commands and a shared pet file.

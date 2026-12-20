@@ -1,7 +1,19 @@
 {
   "name": "opencode-pet",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A virtual pet for OpenCode that grows as you code",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "virtual-pet",
+    "tui"
+  ],
+  "license": "MIT",
+  "author": "gtutheg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtutheg/opencode-pet.git"
+  },
   "private": true,
   "type": "module",
   "exports": {
@@ -9,14 +21,18 @@
     "./tui": "./src/tui.tsx",
     "./gui-experimental": "./gui/plugin.toml"
   },
-  "files": ["src", "gui"],
+  "files": [
+    "src",
+    "gui"
+  ],
   "engines": {
     "opencode": "^1.19.0",
     "node": ">=22.18"
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preview": "node tools/preview.ts"
   },
   "dependencies": {
     "@opencode-ai/plugin": "1.19.4"

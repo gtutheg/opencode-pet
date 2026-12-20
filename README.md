@@ -1,76 +1,102 @@
-# opencode-pet
+<div align="center">
 
-A virtual pet for [OpenCode](https://opencode.ai), both the desktop app and the
-terminal UI. It grows as you code and costs **no model tokens** to play with.
+# 🐾 opencode-pet
 
-![The characters as drawn in the terminal](docs/sprites.png)
+**An animated coding companion for [OpenCode](https://opencode.ai).**<br>
+It reacts to what the agent is doing, grows as you code, and costs no model tokens to play with.
+
+[![CI](https://github.com/gtutheg/opencode-pet/actions/workflows/ci.yml/badge.svg)](https://github.com/gtutheg/opencode-pet/actions/workflows/ci.yml)
+![OpenCode desktop 2.x](https://img.shields.io/badge/OpenCode%20desktop-2.x-4be38a)
+![OpenCode terminal 1.19](https://img.shields.io/badge/OpenCode%20terminal-1.19-4ee6ff)
+[![License: MIT](https://img.shields.io/badge/license-MIT-b46bff)](LICENSE)
+
+<img src="docs/demo.png" alt="Seven animated characters cycling through their poses" width="760">
+
+</div>
+
+## Contents
+
+- [Features](#features)
+- [Characters and poses](#characters-and-poses)
+- [Install](#install)
+- [Usage](#usage)
+- [How it grows](#how-it-grows)
+- [Configuration and privacy](#configuration-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
 
 ## Features
 
-- Six characters: chameleon, octopus, fox, cat, dragon and Hex, animated in colour
-- Five live poses that follow what OpenCode is doing
-- A tokens-per-second counter under the pet, per session (`~` marks a live estimate; the
-  plain number uses the token count the provider reports)
-- XP and food earned from real activity: tool calls, file edits, finished turns
-- Fullness, energy, happiness and mood that change over time
-- Shown in the sidebar and on the home screen, with level-up toasts
-- Slash commands that run locally, plus optional agent tools
-- One pet shared safely across all projects and open windows
+- **Seven characters** drawn from vector shapes and animated in colour
+- **Five live poses** that follow the session
+- **Tokens per second** under the pet, separately for every session
+- **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
+- **A light game:** XP and food from real work; fullness, energy, happiness and mood over time
+- **Both front ends:** the desktop app and the terminal UI share one pet
+- **No model cost:** buttons and slash commands run locally
 
-## Requirements
+## Characters and poses
 
-- OpenCode desktop 2.x (server tested with 2.6.6), and/or the 1.19.x terminal UI
-  (tested with 1.19.4)
-- Node.js 22.18+ and npm, to install dependencies and run the tests
+One row each: chameleon, octopus, fox, cat, dragon, Hex and anime.
+
+![All characters in all poses](docs/sprites.png)
+
+| Column | Pose | When |
+| --- | --- | --- |
+| 1 | Watching | nothing is running |
+| 2 | Bug hunting | a tool is running |
+| 3 | Thinking | the model is reasoning or about to answer |
+| 4 | Panic | a session error or retry (not when you press Esc) |
+| 5 | Success | the last running session has finished |
 
 ## Install
 
-1. Clone the repository and install its dependencies:
+**Requirements:** OpenCode desktop 2.x (server tested with 2.6.6) and/or the 1.19.x
+terminal UI (tested with 1.19.4), plus Node.js 22.18+ with npm.
 
-   ```sh
-   git clone <repository-url> opencode-pet
-   cd opencode-pet
-   npm install
-   ```
+```sh
+git clone https://github.com/gtutheg/opencode-pet.git
+cd opencode-pet
+npm install
+```
 
-2. Add the **absolute path** of that folder to both config files in
-   `~/.config/opencode/`. Keep any plugins you already list.
+Then add the **absolute path** of the folder to OpenCode's global config in
+`~/.config/opencode/`. Keep any plugins you already list. On Windows use forward
+slashes, for example `C:/Users/you/opencode-pet`.
 
-   `opencode.json` (XP, food and agent tools):
+### Desktop app
 
-   ```json
-   { "plugin": ["/absolute/path/to/opencode-pet"] }
-   ```
-
-   `tui.json` (pet on screen and slash commands):
+1. In `opencode.json`:
 
    ```json
    { "plugin": ["/absolute/path/to/opencode-pet"] }
    ```
 
-   On Windows use forward slashes, e.g. `C:/Users/you/opencode-pet`.
-
-3. Restart OpenCode.
-
-To uninstall, remove the two entries. Delete the state file to reset the pet.
-
-## Desktop app
-
-The desktop app reads the same `opencode.json` entry; `tui.json` is not needed.
-
-1. Add the folder to `opencode.json` as above (`"plugin"` or `"plugins"`).
 2. Restart the app.
-3. When the app asks, or under **Settings > Extensions > Plugins**, enable
-   **OpenCode Pet**. It asks for one capability, `server-rpc`, to read the pet
-   from its own server part.
+3. When asked, or under **Settings > Extensions > Plugins**, enable **OpenCode Pet**.
+   It requests one capability, `server-rpc`, to read the pet from its own server part.
 
-You get a small animated pet in the sidebar footer and a **Pet** panel (`/pet`)
-with stats, Feed, Play and Nap buttons and a character picker. Rename it by
-asking the agent.
+The app may ask again after an update, because the plugin's files have changed.
+Its GUI plugin API is experimental and may change between releases.
 
-The desktop GUI plugin API is experimental and may change between releases.
+### Terminal UI
 
-## Terminal commands
+Add the same entry to `opencode.json` (XP and agent tools) **and** to `tui.json`
+(the pet on screen and the slash commands), then restart OpenCode.
+
+### Update and uninstall
+
+Update with `git pull && npm install` and restart. To uninstall, remove the
+config entries; delete the state file to reset the pet.
+
+## Usage
+
+### Desktop app
+
+A small pet sits at the bottom of the sidebar. `/pet` opens the **Pet** panel
+with the current speed, Feed, Play and Nap buttons and the character picker.
+
+### Terminal UI
 
 | Command | What it does |
 | --- | --- |
@@ -79,23 +105,23 @@ The desktop GUI plugin API is experimental and may change between releases.
 | `/pet-play` | Play (uses energy, adds happiness) |
 | `/pet-nap` | Nap (restores energy, every 10 minutes) |
 | `/pet-rename` | Give it a name (up to 16 characters) |
-| `/pet-species` | Choose chameleon, octopus, fox, cat, dragon or hex |
+| `/pet-species` | Choose a character |
 
-You can also ask the agent ("how is my pet?"). It uses the `pet_status`,
-`pet_care` and `pet_rename` tools; this is a normal model turn.
+The pictures need true colour. They are 36×18 cells from 50 terminal rows,
+28×14 from 36 rows, and hidden on shorter terminals.
 
-## Poses
+### Asking the agent
 
-| Pose | When |
+"How is my pet?" or "rename my pet to Pixel" use the `pet_status`, `pet_care`
+and `pet_rename` tools. This is a normal model turn.
+
+### Reading the speed
+
+| Label | Meaning |
 | --- | --- |
-| Watching | nothing is running |
-| Thinking | the model is reasoning or about to answer |
-| Bug hunting | a tool is running |
-| Panic | a session error or a retry, such as "Too many requests"; the message is shown under the pet (not when you press Esc) |
-| Success | the last running session has finished |
-
-The pictures need a terminal with true colour. They are 36×18 cells from 50
-terminal rows, 28×14 from 36 rows, and hidden on shorter terminals.
+| `~57 t/s` | live estimate while the answer streams |
+| `84 t/s` | finished step, from the provider's token counts |
+| `– t/s` | nothing measured in this session yet |
 
 ## How it grows
 
@@ -110,40 +136,41 @@ terminal rows, 28×14 from 36 rows, and hidden on shorter terminals.
 | --- | --- | --- | --- | --- |
 | Stage | hatchling | baby | adult | elder |
 
-Level `L` starts at `25 × L × (L − 1)` XP. Over time fullness drops 4 and
-happiness 2 per hour, while energy recovers 6. At most 24 hours of absence are
-counted, and the pet never dies.
+Level `L` starts at `25 × L × (L − 1)` XP. Per hour fullness drops 4 and
+happiness 2, while energy recovers 6. At most 24 hours of absence are counted,
+and the pet never dies.
 
-## Configuration
+## Configuration and privacy
 
 The pet is saved in `~/.local/share/opencode-pet/pet.json` (or under
 `$XDG_DATA_HOME`). Set `OPENCODE_PET_STATE` to use another file, for example to
 keep a separate pet per project.
 
-Nothing is sent over the network.
+The plugin sends nothing over the network. It counts streamed characters to
+estimate speed and does not store any conversation content.
 
 ## Troubleshooting
 
-- **No pet on screen:** check the entry in `tui.json`, and do not start OpenCode
-  with `--pure`.
-- **No XP:** check the entry in `opencode.json` and that `npm install` was run.
-- **The sidebar is hidden:** it needs a wide enough terminal and an open session.
-- **One-shot `opencode run`:** the process can exit before the turn-finished
-  reward is saved. Tool XP still counts.
-
-## Artwork
-
-The characters are drawn from vector shapes in `gui/art/characters.ts`. The
-desktop app draws them on a canvas; the terminal rasterises them to quadrant
-block characters. `node tools/preview.ts
-out.png` renders them to an image.
+| Problem | Check |
+| --- | --- |
+| No pet in the app | the plugin is enabled under Settings > Extensions > Plugins; restart the app |
+| No pet in the terminal | the entry in `tui.json`; do not start with `--pure` |
+| No XP | the entry in `opencode.json`; `npm install` was run |
+| Terminal sidebar hidden | it needs a wide enough terminal and an open session |
+| `opencode run` gives no turn reward | the one-shot process can exit first; tool XP still counts |
 
 ## Development
 
 ```sh
-npm test
+npm test            # rules, storage, rendering, the 2.x server
 npm run typecheck
+npm run preview -- preview.png   # render the characters to an image
 ```
 
 There is no build step. See [docs/DESIGN.md](docs/DESIGN.md) for the
-architecture and the reasoning behind it.
+architecture, [CONTRIBUTING.md](CONTRIBUTING.md) to add a character, and
+[CHANGELOG.md](CHANGELOG.md) for the history.
+
+## License
+
+[MIT](LICENSE)

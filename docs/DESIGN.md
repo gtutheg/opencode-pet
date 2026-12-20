@@ -86,4 +86,4 @@ adult (5–9), elder (10+).
 
 ## Out of scope
 
-Multiple pets, networking, shops, sounds, and an npm release.
+Multiple pets at once, networking, shops, sounds, and an npm release.
