@@ -182,8 +182,10 @@ const tui: TuiPlugin = async (api) => {
             <b>{current().name}</b> Lv {levelOf(current().xp)}
           </text>
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
-          <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>{caption(current(), pose(), problem())}</text>
-          <text fg={props.theme.text}>{speed()}</text>
+          {/* One line: a short terminal clips whatever follows it. */}
+          <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>
+            {speed()} · {caption(current(), pose(), problem())}
+          </text>
           <text fg={props.theme.textMuted}>Full {bar(current().fullness)}</text>
           <text fg={props.theme.textMuted}>Nrg  {bar(current().energy)}</text>
           <text fg={props.theme.textMuted}>Joy  {bar(current().happiness)}</text>
