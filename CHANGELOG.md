@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.11.1 - 2026-12-20
+
+### Fixed
+- Dragging the pet in its own window lagged seconds behind the mouse and kept going after the
+  button was released. The window now follows the mouse itself.
+- Smoother parachute and ladder in the window.
+
 ## 0.11.0 - 2026-12-20
 
 ### Added

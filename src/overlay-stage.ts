@@ -218,6 +218,7 @@ export function createStage(save: (target: Target, place: Place) => void) {
   return {
     pointer,
     frame,
+    travelling: () => trip !== undefined,
     resize(next: Screen) {
       screen = next
     },

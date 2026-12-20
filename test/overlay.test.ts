@@ -24,6 +24,7 @@ test("the window pet comes home by parachute or ladder", () => {
   assert.deepEqual([home.w, home.h], [PET, PET])
 
   drag("pet", 500, -600, false)
+  assert.ok(stage.travelling(), "more frames while it moves")
   const falling = stage.frame(view, 100)!.pet
   assert.ok(falling.h > PET, "room for the parachute")
   assert.deepEqual(stage.frame(view, 60_000)!.pet, { ...stage.frame(view, 60_000)!.pet, x: home.x, y: home.y, w: PET })
@@ -59,6 +60,11 @@ test("text in the window is data, never markup", () => {
   const label = stage.frame({ ...view, song: { title: "{x:Static a}'<Button/>", artist: "" } }, 0)!.label!
   assert.ok(label.xaml.includes("Text='{}♪ {x:Static a}&#39;&#60;Button/&#62;'"))
   assert.equal(stage.frame({ ...view, hideSpeed: true }, 0)!.label, null)
+})
+
+test("the window moves itself while dragged, and reports only the drop", () => {
+  assert.ok(script.includes("Start-Drag $sender $alt"))
+  assert.ok(!script.includes("Add_MouseMove"), "a round trip per mouse move lags seconds behind")
 })
 
 test("the window script can travel as one argument", () => {
