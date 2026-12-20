@@ -39,6 +39,7 @@ entrypoints.
 | `gui/art/flight.ts` | The way home after a drag | `shapes.ts` |
 | `gui/init.ts` | Desktop panel and floating pet | `art`, server RPC |
 | `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
+| `src/music.ts` | The song playing on the computer (Windows) | PowerShell |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | Expose agent tools; entry point for both hosts | `store`, plugin API |
 | `src/tui.tsx` | Sidebar, home screen, commands | `store`, TUI API |

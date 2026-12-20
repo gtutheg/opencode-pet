@@ -7,6 +7,15 @@ export interface Pet {
   version: 1
   name: string
   species: Species
+  /** Where the floating pet and the speed label were moved to, if they were. */
+  place?: Place
+  speedPlace?: Place
+}
+
+/** Measured from the left and bottom edges, so it holds when the window resizes. */
+export interface Place {
+  x: number
+  bottom: number
 }
 
 export const NAME_LIMIT = 16
@@ -23,11 +32,20 @@ export function normalize(input: unknown): Pet {
   const base = createPet()
   if (typeof input !== "object" || input === null) return base
   const raw = input as Record<string, unknown>
+  const [place, speedPlace] = [cleanPlace(raw.place), cleanPlace(raw.speedPlace)]
   return {
     version: 1,
     name: cleanName(raw.name) ?? base.name,
     species: SPECIES.find((s) => s === raw.species) ?? RENAMED[String(raw.species)] ?? base.species,
+    ...(place && { place }),
+    ...(speedPlace && { speedPlace }),
   }
+}
+
+export function cleanPlace(value: unknown): Place | undefined {
+  const { x, bottom } = (value ?? {}) as { x?: unknown; bottom?: unknown }
+  const sane = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0
+  return sane(x) && sane(bottom) ? { x: Math.round(x), bottom: Math.round(bottom) } : undefined
 }
 
 export function cleanName(value: unknown): string | undefined {

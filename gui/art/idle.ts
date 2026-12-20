@@ -4,6 +4,9 @@ import type { Point, Shape } from "./shapes.ts"
 export const ACTIVITIES = ["read", "drink", "eat", "skate", "nap", "music", "water", "bubbles", "yoyo", "chair"] as const
 export type Activity = (typeof ACTIVITIES)[number]
 
+/** Headphones go on only when something really is playing. */
+const TIMETABLE = ACTIVITIES.filter((activity) => activity !== "music")
+
 const SLOT = 30_000
 /** Each slot starts with a while of just watching. */
 const PAUSE = 8_000
@@ -13,7 +16,7 @@ export function activityAt(now: number): Activity | undefined {
   if (now % SLOT < PAUSE) return undefined
   const slot = Math.floor(now / SLOT)
   const mixed = Math.imul(slot ^ (slot >>> 7), 0x2c1b3c6d) >>> 0
-  return ACTIVITIES[(mixed >>> 8) % ACTIVITIES.length]
+  return TIMETABLE[(mixed >>> 8) % TIMETABLE.length]
 }
 
 const ink = "#141c2c"

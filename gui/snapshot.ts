@@ -7,6 +7,10 @@ export interface Snapshot {
   species: Species
   pose: Pose
   caption: string
+  place?: { x: number; bottom: number }
+  speedPlace?: { x: number; bottom: number }
+  /** What the computer is playing right now. */
+  song?: { title: string; artist: string }
   /** Ready-made label such as "42 t/s", by session id. */
   speeds: Record<string, string>
 }

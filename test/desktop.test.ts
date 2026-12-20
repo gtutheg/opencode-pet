@@ -7,7 +7,7 @@ import { operations } from "../gui/art/canvas.ts"
 import { draw } from "../gui/art/characters.ts"
 import { ACTIVITIES } from "../gui/art/idle.ts"
 import { SPECIES } from "../src/core/pet.ts"
-import { setup } from "../src/v2.ts"
+import { setup, snapshot } from "../src/v2.ts"
 
 const root = await mkdtemp(join(tmpdir(), "pet-v2-"))
 process.env.OPENCODE_PET_STATE = join(root, "pet.json")
@@ -52,7 +52,7 @@ test("the 2.x server follows the session and measures its speed", async () => {
   }
   await setup(context as never)
   await done
-  const state = await methods.state({})
+  const state = await snapshot(() => undefined)
   assert.equal(state.pose, "success")
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.
   assert.deepEqual(state.speeds, { s: "40 t/s" })

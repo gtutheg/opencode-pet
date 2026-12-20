@@ -1,9 +1,10 @@
 // Server part for OpenCode 2.x, which the desktop app runs.
 import type { Snapshot } from "../gui/snapshot.ts"
-import { cleanName, SPECIES, type Species } from "./core/pet.ts"
+import { cleanName, cleanPlace, SPECIES, type Species } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
+import { playing, stopMusic } from "./music.ts"
 import { load, update } from "./store.ts"
 
 // The slice of the 2.x plugin context used here. Declared locally because
@@ -49,12 +50,15 @@ function first(id: string) {
   return true
 }
 
-export async function snapshot(): Promise<Snapshot> {
+export async function snapshot(listen: () => Snapshot["song"] = playing): Promise<Snapshot> {
   const pet = await load()
   const pose = poseAt(activity, Date.now())
   return {
     name: pet.name,
     species: pet.species,
+    place: pet.place,
+    speedPlace: pet.speedPlace,
+    song: listen(),
     pose,
     caption: caption(pose, problemAt(activity, Date.now())),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
@@ -64,6 +68,12 @@ export async function snapshot(): Promise<Snapshot> {
 async function choose(species: Species) {
   await update((pet) => ({ pet: { ...pet, species } }))
   return { ok: true, message: `Your pet is now a ${species}.` }
+}
+
+async function move(target: "pet" | "speed", spot: unknown) {
+  const place = cleanPlace(spot)
+  if (place) await update((pet) => ({ pet: { ...pet, [target === "pet" ? "place" : "speedPlace"]: place } }))
+  return { ok: Boolean(place), message: "" }
 }
 
 const object = (properties: Record<string, unknown> = {}) => ({
@@ -80,12 +90,17 @@ export async function setup(ctx: Context) {
       methods: {
         state: { input: object(), output: { type: "object" } },
         species: { input: object({ species: { enum: [...SPECIES] } }), output: { type: "object" } },
+        place: {
+          input: object({ target: { enum: ["pet", "speed"] }, x: { type: "number" }, bottom: { type: "number" } }),
+          output: { type: "object" },
+        },
       },
       events: {},
     },
     {
       state: async () => ({ ...(await snapshot()) }),
       species: async (input) => choose((input as { species: Species }).species),
+      place: async (input) => move((input as { target: "pet" | "speed" }).target, input),
     },
   )
 
@@ -160,5 +175,8 @@ export async function setup(ctx: Context) {
     if (!abort.signal.aborted) console.warn(`opencode-pet: ${error}`)
   })
 
-  return () => abort.abort()
+  return () => {
+    abort.abort()
+    stopMusic()
+  }
 }

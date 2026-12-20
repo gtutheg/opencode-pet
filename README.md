@@ -29,6 +29,7 @@ It reacts to what the agent is doing and costs no model tokens.
 - **Eight characters** drawn from vector shapes and animated in colour
 - **Five live poses** that follow the session
 - **A life of its own** when nothing is running: reading, snacking, roller skating, napping and more
+- **Music:** when something plays on your computer (Windows, desktop app), it puts on headphones and shows the song
 - **Drag it around** (desktop app): it parachutes home; dropped low, it first climbs a ladder to the middle of the window
 - **Tokens per second** under the pet, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
@@ -90,8 +91,8 @@ config entries; delete the state file to reset the pet.
 ### Desktop app
 
 The pet floats in the bottom left corner of the window. Pick it up with the
-mouse and drop it anywhere; it finds its own way back. The speed stays at the
-bottom of the sidebar. `/pet` opens the **Pet** panel
+mouse and drop it anywhere; it finds its own way back. **Alt + drag** moves the pet or the speed label for good,
+and the place is remembered. `/pet` opens the **Pet** panel
 with the current speed and the character picker.
 
 ### Terminal UI
@@ -124,7 +125,8 @@ The pet is saved in `~/.local/share/opencode-pet/pet.json` (or under
 `$XDG_DATA_HOME`). Set `OPENCODE_PET_STATE` to use another file, for example to
 keep a separate pet per project.
 
-The plugin sends nothing over the network. It counts streamed characters to
+The plugin sends nothing over the network. On Windows it reads the title and artist
+of the current song from the system media controls, to show them; they are not stored. It counts streamed characters to
 estimate speed and does not store any conversation content.
 
 ## Troubleshooting

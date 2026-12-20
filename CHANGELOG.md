@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.9.0 - 2026-12-20
+
+### Added
+- Headphones and the song's title while music plays (Windows, desktop app).
+- Alt + drag moves the pet or the speed label for good.
+
 ## 0.8.1 - 2026-12-20
 
 ### Changed

@@ -4,6 +4,7 @@ import { cleanName, normalize, SPECIES } from "../src/core/pet.ts"
 import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
 import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
+import { parseSong } from "../src/music.ts"
 import { draw } from "../gui/art/characters.ts"
 import { follow, plan } from "../gui/art/flight.ts"
 import { ACTIVITIES, activityAt } from "../gui/art/idle.ts"
@@ -87,9 +88,23 @@ test("a rate limit is labelled apart from other errors", () => {
   assert.ok(caption("error", "x".repeat(200)).length <= 90)
 })
 
+test("saved places are kept only when they make sense", () => {
+  assert.deepEqual(normalize({ place: { x: 10.4, bottom: 0 } }).place, { x: 10, bottom: 0 })
+  assert.equal(normalize({ place: { x: -1, bottom: 2 } }).place, undefined)
+  assert.equal(normalize({ speedPlace: { x: "1", bottom: 2 } }).speedPlace, undefined)
+})
+
+test("only a playing song is read from the reader's line", () => {
+  assert.deepEqual(parseSong('{"title":"A\\u0007 song","artist":"Someone"}'), { title: "A song", artist: "Someone" })
+  assert.equal(parseSong("{}"), undefined)
+  assert.equal(parseSong("noise"), undefined)
+})
+
 test("idle activities change over time and only show while idle", () => {
   const seen = new Set(Array.from({ length: 200 }, (_, slot) => activityAt(slot * 30_000 + 10_000)))
-  assert.equal(seen.size, ACTIVITIES.length)
+  // Every activity but the headphones, which wait for real music.
+  assert.equal(seen.size, ACTIVITIES.length - 1)
+  assert.ok(!seen.has("music"))
   assert.equal(activityAt(30_000), undefined)
   for (const activity of ACTIVITIES) {
     assert.notDeepEqual(draw("cat", "idle", 0.3, activity), draw("cat", "idle", 0.3), activity)

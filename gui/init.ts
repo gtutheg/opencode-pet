@@ -14,6 +14,16 @@ const FRAME = 40
 const PET = 120
 const HOME_LEFT = 42
 const HOME_BOTTOM = 110
+/** The draggable box holding the speed and the song. */
+const LABEL = { w: 180, h: 56 }
+
+interface Hold {
+  target: "pet" | "speed"
+  x: number
+  y: number
+  /** Alt was held: this moves it for good. */
+  moving: boolean
+}
 const POLL = 1000
 
 export default plugin.defineWindow((ctx) => {
@@ -28,7 +38,9 @@ export default plugin.defineWindow((ctx) => {
   let ticks = 0
   /** Where the floating pet is while it is away from home. */
   let away: Spot | undefined
-  let grip: Spot | undefined
+  let grip: Hold | undefined
+  let labelAway: Spot | undefined
+  let labelDrawn: Spot = { x: 0, y: 0 }
   let trip: Trip | undefined
   /** Position as last drawn; pointer coordinates are relative to it. */
   let drawn: Spot = { x: 0, y: 0 }
@@ -72,7 +84,8 @@ export default plugin.defineWindow((ctx) => {
   const speedOf = (current: Snapshot, session: string | undefined) => (session && current.speeds[session]) || "– t/s"
 
   const paint = (shapes: Parameters<typeof operations>[0]) => operations(shapes, (hex) => ui.hex(hex))
-  const doing = (current: Snapshot) => (current.pose === "idle" ? activityAt(Date.now()) : undefined)
+  const doing = (current: Snapshot) =>
+    current.pose !== "idle" ? undefined : current.song ? "music" : activityAt(Date.now())
   /** Only trouble is put into words; everything else the picture already shows. */
   const trouble = (current: Snapshot, size: number) =>
     current.pose === "error" ? [ui.text(current.caption, { size, color: "status-danger" })] : []
@@ -88,35 +101,62 @@ export default plugin.defineWindow((ctx) => {
       shapes: picture(current),
     })
 
-  // Picking the pet up: press on it, move, let go.
-  function grab(event: { x?: number; y?: number }) {
-    grip = { x: event.x ?? PET / 2, y: event.y ?? PET / 2 }
-    away = { ...drawn }
-    trip = undefined
+  type Pointer = { x?: number; y?: number; alt?: boolean }
+
+  // Picking something up: press on it, move, let go.
+  function grab(target: Hold["target"], event: Pointer) {
+    // The speed label only moves with Alt.
+    if (target === "speed" && !event.alt) return
+    grip = { target, x: event.x ?? 0, y: event.y ?? 0, moving: Boolean(event.alt) }
+    if (target === "pet") {
+      away = { ...drawn }
+      trip = undefined
+    } else labelAway = { ...labelDrawn }
     changed.Fire()
   }
 
-  function carry(event: { x?: number; y?: number }, limit: Spot) {
-    if (!grip) return
+  function carry(target: Hold["target"], event: Pointer, limit: Spot) {
+    if (grip?.target !== target) return
     const clamp = (value: number, max: number) => Math.min(Math.max(0, value), Math.max(0, max))
-    away = {
-      x: clamp(drawn.x + (event.x ?? grip.x) - grip.x, limit.x),
-      y: clamp(drawn.y + (event.y ?? grip.y) - grip.y, limit.y),
+    const from = target === "pet" ? drawn : labelDrawn
+    const next = {
+      x: clamp(from.x + (event.x ?? grip.x) - grip.x, limit.x),
+      y: clamp(from.y + (event.y ?? grip.y) - grip.y, limit.y),
     }
+    if (target === "pet") away = next
+    else labelAway = next
     changed.Fire()
   }
 
-  function release() {
-    if (!grip || !away) return
+  function release(target: Hold["target"], window: { width: number; height: number }) {
+    if (grip?.target !== target) return
+    const { moving } = grip
     grip = undefined
-    trip = plan(away, home, middle, Date.now())
+    const spot = target === "pet" ? away : labelAway
+    if (spot && moving && pet) {
+      // The new place, kept by the server so it survives a restart.
+      const size = target === "pet" ? PET : LABEL.h
+      const place = { x: spot.x, bottom: Math.max(0, window.height - spot.y - size) }
+      pet = { ...pet, [target === "pet" ? "place" : "speedPlace"]: place }
+      if (target === "pet") away = undefined
+      else labelAway = undefined
+      void call("place", { target, ...place })
+    } else if (spot && target === "pet") trip = plan(spot, home, middle, Date.now())
     changed.Fire()
   }
 
-  /** The pet floating over the window, with whatever is bringing it home. */
+  /** Turns a saved place into a position that is still inside the window. */
+  const at = (place: { x: number; bottom: number }, width: number, height: number, w: number, h: number): Spot => ({
+    x: Math.min(place.x, Math.max(0, width - w)),
+    y: Math.min(Math.max(0, height - place.bottom - h), Math.max(0, height - h)),
+  })
+
+  /** The pet floating over the window, with its speed label and whatever brings it home. */
   function floating(view: any, current: Snapshot, width: number, height: number) {
-    home = { x: HOME_LEFT, y: Math.max(0, height - HOME_BOTTOM - PET) }
-    middle = { x: (width - PET) / 2, y: (height - PET) / 2 }
+    const usual = { x: HOME_LEFT, y: Math.max(0, height - HOME_BOTTOM - PET) }
+    home = current.place ? at(current.place, width, height, PET, PET) : usual
+    // Above home, so the last leg is always downwards.
+    middle = { x: (width - PET) / 2, y: Math.max(0, Math.min((height - PET) / 2, home.y - 60)) }
     const step = trip ? follow(trip, Date.now()) : undefined
     if (step?.done) {
       trip = undefined
@@ -124,14 +164,30 @@ export default plugin.defineWindow((ctx) => {
     } else if (step) away = { x: step.x, y: step.y }
     const spot = away ?? home
     drawn = spot
+
+    const session = Sessions.Routed()?.id
+    // Unmoved, the label sits under the pet's home.
+    const resting = current.speedPlace
+      ? at(current.speedPlace, width, height, LABEL.w, LABEL.h)
+      : at({ x: Math.max(0, home.x - (LABEL.w - PET) / 2), bottom: height - home.y - PET - LABEL.h }, width, height, LABEL.w, LABEL.h)
+    const label = labelAway ?? resting
+    labelDrawn = label
+
+    const window = { width, height }
+    const handlers = (target: Hold["target"], limit: Spot) => ({
+      onPointerDown: view.Handler((event: Pointer) => grab(target, event)),
+      onPointerMove: view.Handler((event: Pointer) => carry(target, event, limit)),
+      onPointerUp: view.Handler(() => release(target, window)),
+    })
+
     const extras = []
     if (trip && step?.way === "ladder" && step.ladder > 0) {
       // The ladder runs between the pet's feet at both ends, in a canvas just around it.
-      const feet = (at: Spot) => ({ x: at.x + PET / 2, y: at.y + PET })
+      const feet = (spot: Spot) => ({ x: spot.x + PET / 2, y: spot.y + PET })
       const [foot, top] = [feet(trip.from), feet(trip.middle)]
       const corner = { x: Math.min(foot.x, top.x) - 24, y: Math.min(foot.y, top.y) - 24 }
       const [w, h] = [Math.abs(top.x - foot.x) + 48, Math.abs(top.y - foot.y) + 48]
-      const local = (at: Spot) => ({ x: at.x - corner.x, y: at.y - corner.y })
+      const local = (spot: Spot) => ({ x: spot.x - corner.x, y: spot.y - corner.y })
       extras.push(
         ui.canvas({
           key: "ladder",
@@ -148,6 +204,7 @@ export default plugin.defineWindow((ctx) => {
         ui.canvas({ key: "chute", pin: { left: spot.x + 5, top: spot.y - 90 }, w: 110, h: 110, viewBox: [100, 100], shapes: paint(parachute()) }),
       )
     }
+    const song = current.song
     return ui.box({ w: width, h: height }, [
       ...extras,
       ui.canvas({
@@ -156,13 +213,31 @@ export default plugin.defineWindow((ctx) => {
         w: PET,
         h: PET,
         viewBox: [100, 100],
-        cursor: grip ? "grabbing" : "grab",
+        cursor: grip?.target === "pet" ? "grabbing" : "grab",
         label: `${current.name}, ${current.caption}`,
+        help: "Drag to play. Alt + drag to move for good.",
         shapes: picture(current),
-        onPointerDown: view.Handler(grab),
-        onPointerMove: view.Handler((event: { x?: number; y?: number }) => carry(event, { x: width - PET, y: height - PET })),
-        onPointerUp: view.Handler(release),
+        ...handlers("pet", { x: width - PET, y: height - PET }),
       }),
+      ui.canvas(
+        {
+          key: "speed",
+          pin: { left: label.x, top: label.y },
+          w: LABEL.w,
+          h: LABEL.h,
+          cursor: "move",
+          help: "Alt + drag to move.",
+          shapes: [],
+          ...handlers("speed", { x: width - LABEL.w, y: height - LABEL.h }),
+        },
+        [
+          ui.col({ w: LABEL.w, align: "center", gap: 2 }, [
+            ...(song ? [ui.text(`♪ ${song.artist ? `${song.artist} – ` : ""}${song.title}`, { size: 11, color: "text-weak" })] : []),
+            ...trouble(current, 11),
+            ui.text(speedOf(current, session), { size: 12, weight: "semibold" }),
+          ]),
+        ],
+      ),
     ])
   }
 
@@ -190,24 +265,14 @@ export default plugin.defineWindow((ctx) => {
     },
   })
 
-  // Keeps room in the sidebar for the pet, which is drawn on the overlay above it,
-  // and shows the speed under it.
+  // Keeps the sidebar clear where the pet and its speed rest, unless they were moved.
   ctx.AddSlot({
     id: "room",
     at: "sidebar.footer",
-    render: (view) => {
-      lastRender = Date.now()
-      const session = Sessions.Routed()?.id
-      return view.Memo("room", `${session}:${changed.Version()}`, () =>
-        pet
-          ? ui.col({ align: "center", pad: 8, gap: 4 }, [
-              ui.box({ h: PET }, []),
-              ...trouble(pet, 12),
-              ui.text(speedOf(pet, session), { size: 12, weight: "semibold" }),
-            ])
-          : null,
-      )
-    },
+    render: (view) =>
+      view.Memo("room", `${changed.Version()}`, () =>
+        pet && !pet.place ? ui.box({ h: PET + LABEL.h }, []) : null,
+      ),
   })
 
   ctx.AddSlot({
