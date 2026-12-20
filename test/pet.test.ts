@@ -4,6 +4,9 @@ import { cleanName, normalize, SPECIES } from "../src/core/pet.ts"
 import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
 import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
+import { draw } from "../gui/art/characters.ts"
+import { follow, plan } from "../gui/art/flight.ts"
+import { ACTIVITIES, activityAt } from "../gui/art/idle.ts"
 import { caption, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
 test("normalize repairs bad data, drops old fields and strips escapes from names", () => {
@@ -82,4 +85,26 @@ test("a rate limit is labelled apart from other errors", () => {
   assert.equal(caption("error", "Too many requests."), "⏳ Rate limit: Too many requests.")
   assert.equal(caption("error", "Invalid API key"), "⚠ Error: Invalid API key")
   assert.ok(caption("error", "x".repeat(200)).length <= 90)
+})
+
+test("idle activities change over time and only show while idle", () => {
+  const seen = new Set(Array.from({ length: 200 }, (_, slot) => activityAt(slot * 30_000 + 10_000)))
+  assert.equal(seen.size, ACTIVITIES.length)
+  assert.equal(activityAt(30_000), undefined)
+  for (const activity of ACTIVITIES) {
+    assert.notDeepEqual(draw("cat", "idle", 0.3, activity), draw("cat", "idle", 0.3), activity)
+    assert.deepEqual(draw("cat", "work", 0.3, activity), draw("cat", "work", 0.3))
+  }
+})
+
+test("the way home depends on where the pet was let go", () => {
+  const home = { x: 10, y: 500 }
+  assert.equal(plan({ x: 300, y: 100 }, home, 0).way, "parachute")
+  assert.equal(plan({ x: 300, y: 600 }, home, 0).way, "ladder")
+  assert.equal(plan({ x: 300, y: 510 }, home, 0).way, "walk")
+  const climb = plan({ x: 300, y: 600 }, home, 0)
+  assert.equal(follow(climb, 100).y, 600)
+  assert.ok(follow(climb, 100).ladder < 1)
+  assert.ok(follow(climb, 1500).y < 600)
+  assert.deepEqual(follow(climb, 60_000), { ...home, way: "walk", ladder: 0, done: true })
 })

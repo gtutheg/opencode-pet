@@ -1,4 +1,5 @@
 import { draw } from "../../gui/art/characters.ts"
+import type { Activity } from "../../gui/art/idle.ts"
 import { render, type Run } from "../art/raster.ts"
 import type { Pet, Species } from "./pet.ts"
 import type { Pose } from "./pose.ts"
@@ -23,11 +24,12 @@ export function sizeFor(height: number): Size | undefined {
 const cache = new Map<string, Run[][]>()
 
 /** One animation frame as rows of coloured terminal cells. */
-export function sprite(species: Species, pose: Pose, frame: number, { cols, rows }: Size): Run[][] {
+export function sprite(species: Species, pose: Pose, frame: number, { cols, rows }: Size, activity?: Activity): Run[][] {
   const step = frame % FRAMES
-  const key = [species, pose, step, cols, rows].join()
+  const doing = pose === "idle" ? activity : undefined
+  const key = [species, pose, step, cols, rows, doing].join()
   let cells = cache.get(key)
-  if (!cells) cache.set(key, (cells = render(draw(species, pose, step / FRAMES), cols, rows)))
+  if (!cells) cache.set(key, (cells = render(draw(species, pose, step / FRAMES, doing), cols, rows)))
   return cells
 }
 

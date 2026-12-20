@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 import { operations } from "../gui/art/canvas.ts"
 import { draw } from "../gui/art/characters.ts"
+import { ACTIVITIES } from "../gui/art/idle.ts"
 import { SPECIES } from "../src/core/pet.ts"
 import { setup } from "../src/v2.ts"
 
@@ -15,7 +16,7 @@ after(() => rm(root, { recursive: true, force: true }))
 test("every frame fits the desktop canvas budget", () => {
   for (const species of SPECIES) {
     for (const pose of ["idle", "work", "think", "error", "success"] as const) {
-      const ops = operations(draw(species, pose, 0.3))
+      const ops = ACTIVITIES.map((a) => operations(draw(species, pose, 0.3, a))).reduce((a, b) => (b.length > a.length ? b : a))
       assert.ok(ops.length > 10 && ops.length < 2048)
       assert.ok(ops.reduce((sum, op) => sum + (op.kind === "polygon" ? op.points.length : 4), 0) < 16384)
     }

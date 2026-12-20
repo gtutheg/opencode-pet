@@ -1,6 +1,7 @@
 // The companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
 import type { Species } from "../../src/core/pet.ts"
 import type { Pose } from "../../src/core/pose.ts"
+import { props, shift, type Activity } from "./idle.ts"
 import type { Point, Shape } from "./shapes.ts"
 
 const ink = "#141c2c"
@@ -29,17 +30,19 @@ interface Scene {
   dy: number
   /** Horizontal shiver while panicking. */
   dx: number
+  /** Eyes shut for a nap. */
+  asleep: boolean
 }
 
-function scene(pose: Pose, t: number): Scene {
+function scene(pose: Pose, t: number, asleep: boolean): Scene {
   const dy =
     pose === "success" ? -Math.abs(wave(t)) * 4
     : pose === "work" ? wave(t * 2) * 1.2
     : wave(t) * 1.5
-  return { t, pose, dy, dx: pose === "error" ? wave(t * 4) * 1.6 : 0 }
+  return { t, pose, dy, dx: pose === "error" ? wave(t * 4) * 1.6 : 0, asleep }
 }
 
-function eye({ t, pose }: Scene, x: number, y: number, size: number, iris: string, side: number): Shape[] {
+function eye({ t, pose, asleep }: Scene, x: number, y: number, size: number, iris: string, side: number): Shape[] {
   if (pose === "success") {
     return [line(ink, [[x - size, y + 2], [x, y - size * 0.6], [x + size, y + 2]], 1.8)]
   }
@@ -52,7 +55,7 @@ function eye({ t, pose }: Scene, x: number, y: number, size: number, iris: strin
     return [oval(x, y, size, size, white, true), line(ink, spiral, 0.9)]
   }
   // A blink near the end of the idle loop.
-  if (pose === "idle" && t > 0.84) return [line(ink, [[x - size, y], [x + size, y]], 1.6)]
+  if (asleep || (pose === "idle" && t > 0.84)) return [line(ink, [[x - size, y], [x + size, y]], 1.6)]
   const lookX = pose === "work" ? wave(t * 2) * 1.8 : pose === "think" ? 2 : 0
   const lookY = pose === "work" ? 2 : pose === "think" ? -2.5 : 0.5
   const shapes = [
@@ -495,7 +498,7 @@ function hex(s: Scene): Shape[] {
 
 /** A big dark chibi eye with a heavy upper lid and two highlights. */
 function chibiEye(s: Scene, x: number, y: number, side: number, iris: string, glow: string): Shape[] {
-  if (s.pose === "success" || s.pose === "error" || (s.pose === "idle" && s.t > 0.84)) {
+  if (s.pose === "success" || s.pose === "error" || s.asleep || (s.pose === "idle" && s.t > 0.84)) {
     return eye(s, x, y, 7, iris, side)
   }
   const lookX = s.pose === "work" ? wave(s.t * 2) * 1.2 : s.pose === "think" ? 1.6 : 0
@@ -646,7 +649,12 @@ function chibiGirl(s: Scene, look: Look): Shape[] {
 
 const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime, anna }
 
-export function draw(species: Species, pose: Pose, t: number): Shape[] {
-  const s = scene(pose, t)
-  return [...CHARACTERS[species](s), ...effects(s)]
+/** `activity` only shows while nothing is running. */
+export function draw(species: Species, pose: Pose, t: number, activity?: Activity): Shape[] {
+  const doing = pose === "idle" ? activity : undefined
+  const s = scene(pose, t, doing === "nap")
+  const body = [...CHARACTERS[species](s), ...effects(s)]
+  if (!doing) return body
+  const { behind, front, dx, dy } = props(doing, t)
+  return [...behind, ...shift(body, dx, dy), ...front]
 }

@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.8.0 - 2026-12-20
+
+### Added
+- Ten things to do while idle.
+- The desktop pet floats over the window and can be dragged; it returns by parachute or ladder.
+
 ## 0.7.0 - 2026-12-20
 
 ### Removed

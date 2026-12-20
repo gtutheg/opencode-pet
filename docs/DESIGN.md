@@ -35,7 +35,9 @@ entrypoints.
 | `src/core/view.ts` | Animation frames, captions, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
 | `gui/art/characters.ts` | The characters, per pose and time | `shapes.ts` |
-| `gui/init.ts` | Desktop panel and sidebar pet | `art`, server RPC |
+| `gui/art/idle.ts` | What it does while idle, and the props | `shapes.ts` |
+| `gui/art/flight.ts` | The way home after a drag | `shapes.ts` |
+| `gui/init.ts` | Desktop panel and floating pet | `art`, server RPC |
 | `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | Expose agent tools; entry point for both hosts | `store`, plugin API |

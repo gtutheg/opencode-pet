@@ -28,6 +28,8 @@ It reacts to what the agent is doing and costs no model tokens.
 
 - **Eight characters** drawn from vector shapes and animated in colour
 - **Five live poses** that follow the session
+- **A life of its own** when nothing is running: reading, snacking, roller skating, napping and more
+- **Drag it around** (desktop app): it parachutes back down, or conjures a ladder and climbs back up
 - **Tokens per second** under the pet, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
 - **Both front ends:** the desktop app and the terminal UI share one pet
@@ -87,7 +89,8 @@ config entries; delete the state file to reset the pet.
 
 ### Desktop app
 
-A small pet sits at the bottom of the sidebar. `/pet` opens the **Pet** panel
+The pet floats in the bottom left corner of the window. Pick it up with the
+mouse and drop it anywhere; it finds its own way back. `/pet` opens the **Pet** panel
 with the current speed and the character picker.
 
 ### Terminal UI

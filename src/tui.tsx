@@ -1,6 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
+import { ACTIVITY_LABEL, activityAt, type Activity } from "../gui/art/idle.ts"
 import { cleanName, SPECIES, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
@@ -10,10 +11,10 @@ import { load, update } from "./store.ts"
 const REFRESH = 2_000
 const FRAME = 150
 
-function Portrait(props: { pet: Pet; pose: Pose; frame: number; size: Size }) {
+function Portrait(props: { pet: Pet; pose: Pose; frame: number; size: Size; activity?: Activity }) {
   return (
     <box flexDirection="column" flexShrink={0}>
-      <For each={sprite(props.pet.species, props.pose, props.frame, props.size)}>
+      <For each={sprite(props.pet.species, props.pose, props.frame, props.size, props.activity)}>
         {(row) => (
           <text>
             <For each={row}>{(run) => <span style={{ fg: run.fg, bg: run.bg }}>{run.text}</span>}</For>
@@ -29,6 +30,12 @@ const tui: TuiPlugin = async (api) => {
   const [pose, setPose] = createSignal<Pose>("idle")
   const [problem, setProblem] = createSignal<string>()
   const [frame, setFrame] = createSignal(0)
+  const [activityNow, setActivityNow] = createSignal(activityAt(Date.now()))
+  const doing = () => (pose() === "idle" ? activityNow() : undefined)
+  const words = () => {
+    const current = doing()
+    return current ? ACTIVITY_LABEL[current] : caption(pose(), problem())
+  }
   let activity = rest
   let meters: Meters = new Map()
   const [measured, setMeasured] = createSignal(0)
@@ -101,7 +108,7 @@ const tui: TuiPlugin = async (api) => {
       const current = await load()
       api.ui.dialog.replace(() => (
         <box flexDirection="column" alignItems="center" paddingBottom={1}>
-            <Show when={size()}>{(fit) => <Portrait pet={current} pose={pose()} frame={frame()} size={fit()} />}</Show>
+            <Show when={size()}>{(fit) => <Portrait pet={current} pose={pose()} frame={frame()} size={fit()} activity={doing()} />}</Show>
             <text fg={api.theme.current.text}>{card(current)}</text>
             <text fg={api.theme.current.textMuted}>esc to close</text>
         </box>
@@ -164,10 +171,10 @@ const tui: TuiPlugin = async (api) => {
           <text fg={props.theme.text}>
             <b>{current().name}</b>
           </text>
-          <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
+          <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} activity={doing()} />}</Show>
           {/* One line: a short terminal clips whatever follows it. */}
           <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>
-            {speed(props.session)} · {caption(pose(), problem())}
+            {speed(props.session)} · {words()}
           </text>
         </box>
       )}
@@ -186,9 +193,9 @@ const tui: TuiPlugin = async (api) => {
           <Show when={pet()}>
             {(current) => (
               <box alignItems="center" paddingTop={1} flexShrink={0}>
-                <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
+                <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} activity={doing()} />}</Show>
                 <text fg={ctx.theme.current.textMuted}>
-                  {current().name} · {caption(pose(), problem())} · /pet
+                  {current().name} · {words()} · /pet
                 </text>
               </box>
             )}
@@ -202,6 +209,7 @@ const tui: TuiPlugin = async (api) => {
   const timer = setInterval(() => {
     ticks++
     setFrame(ticks % FRAMES)
+    setActivityNow(activityAt(Date.now()))
     setPose(poseAt(activity, Date.now()))
     setProblem(problemAt(activity, Date.now()))
     setMeasured((n) => n + 1)
