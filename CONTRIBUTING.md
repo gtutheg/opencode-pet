@@ -29,7 +29,7 @@ app loads only that folder. Type-only imports are fine.
 2. Register it in `CHARACTERS` and add its id to `SPECIES` in `src/core/pet.ts`
    and to the picker in `gui/init.ts`.
 3. Check every pose with `npm run preview -- preview.png`, then redraw the
-   README pictures with `npm run gallery`.
+   README picture with `npm run gallery`.
 4. Run the tests; they verify animation, size and the desktop canvas budget.
 
 Keep features chunky: the smallest terminal picture is only 28 cells wide.

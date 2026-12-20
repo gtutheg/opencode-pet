@@ -2,7 +2,7 @@
 
 ## Goal
 
-A virtual pet that lives inside OpenCode and grows from real coding activity,
+A virtual pet that lives inside OpenCode and reacts to what the agent is doing,
 without costing any model tokens for everyday interaction.
 
 ## Target
@@ -17,7 +17,7 @@ entrypoints.
 ```
             ┌──────────────── OpenCode ────────────────┐
  events ──► │ src/server.ts            src/tui.tsx     │ ◄── slash commands
- hooks      │ XP, food, agent tools    sidebar, home   │
+ hooks      │ food, agent tools        sidebar, home   │
             └──────────┬──────────────────┬────────────┘
                        ▼                  ▼
                     src/store.ts  (lock + atomic write)
@@ -30,7 +30,7 @@ entrypoints.
 
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
-| `src/core/pet.ts` | State, decay, XP, levels, care actions | nothing |
+| `src/core/pet.ts` | State, decay, care actions | nothing |
 | `src/core/pose.ts` | Turn session events into a pose | nothing |
 | `src/core/view.ts` | Animation frames, captions, bars, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
@@ -62,27 +62,22 @@ so the drawings live there and the pet state comes over RPC.
    24 hours and the pet never dies.
 4. **Free interaction.** Slash commands run locally in the TUI. Agent tools
    exist only for when you ask the model about the pet.
-5. **No farming.** Its own tools give no XP, and a finished turn is rewarded
+5. **No farming.** Its own tools earn nothing, and a finished turn is rewarded
    only if that session really did something.
 6. **No build step.** OpenCode runs TypeScript directly.
 
 ## Game rules
 
-| Activity | XP | Other |
-| --- | --- | --- |
-| Tool call finished | 1 | |
-| File edited | 2 | |
-| Turn finished (`session.idle`) | 10 | +1 food |
-| Session error | 0 | happiness −5 |
+| Activity | Effect |
+| --- | --- |
+| Turn finished after real work | +1 food |
+| Session error | happiness −5 |
 
 | Care action | Effect | Limit |
 | --- | --- | --- |
 | Feed | fullness +25 | costs 1 food |
 | Play | happiness +20, energy −15 | needs 15 energy |
 | Nap | energy +40 | once per 10 minutes |
-
-Level `L` starts at `25 × L × (L − 1)` XP. Stages: hatchling (level 1), baby (2–4),
-adult (5–9), elder (10+).
 
 ## Out of scope
 

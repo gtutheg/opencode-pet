@@ -1,6 +1,6 @@
-// Draws the README pictures as SVG, straight from the character shapes.
+// Draws the README picture as SVG, straight from the character shapes.
 //
-//   node tools/gallery.ts        writes docs/demo.svg and docs/characters.svg
+//   node tools/gallery.ts        writes docs/characters.svg
 import { writeFileSync } from "node:fs"
 import { draw } from "../gui/art/characters.ts"
 import type { Point, Shape } from "../gui/art/shapes.ts"
@@ -17,13 +17,6 @@ const NAMES: Record<Species, string> = {
   anime: "Anime",
   anna: "Anna",
 }
-const POSES: [Pose, string][] = [
-  ["idle", "Watching"],
-  ["work", "Bug hunting"],
-  ["think", "Thinking"],
-  ["error", "Panic"],
-  ["success", "Success"],
-]
 const OUTLINE = "#141c2c"
 const BORDER = 1.7
 
@@ -63,63 +56,22 @@ const label = (text: string, x: number, y: number, size = 15, color = "#c9d4e5")
 const card = (x: number, y: number, w: number, h: number) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="#1b2233" stroke="#2c3750"/>`
 
-const page = (width: number, height: number, body: string, style = "") =>
+const page = (width: number, height: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" ` +
   `fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="Segoe UI, Helvetica, Arial, sans-serif">` +
-  `${style}<rect width="${width}" height="${height}" rx="20" fill="#111726"/>${body}</svg>\n`
+  `<rect width="${width}" height="${height}" rx="20" fill="#111726"/>${body}</svg>\n`
 
-/** Every character going through every pose, one pose at a time. */
-function demo() {
-  const [w, h, gap] = [190, 222, 14]
-  const perPose = 8
-  const frames = POSES.length * perPose
-  const seconds = frames * 0.18
-  const share = 100 / frames
-  // Each frame is visible for its own slice of the loop.
-  const style =
-    `<style>.f{visibility:hidden;animation:s ${n(seconds)}s step-end infinite}` +
-    `@keyframes s{0%{visibility:visible}${share}%{visibility:hidden}}</style>`
-  const columns = 4
+/** Every character at rest, four to a row. */
+function characters() {
+  const [w, h, gap, columns] = [190, 222, 14, 4]
   const width = columns * w + (columns + 1) * gap
   const rows = Math.ceil(SPECIES.length / columns)
-  const spot = (i: number) => {
-    const row = Math.floor(i / columns)
-    const inRow = Math.min(columns, SPECIES.length - row * columns)
-    const left = (width - inRow * w - (inRow - 1) * gap) / 2
-    return { x: left + (i % columns) * (w + gap), y: gap + row * (h + gap) }
-  }
   const cards = SPECIES.map((species, i) => {
-    const { x, y } = spot(i)
-    return card(x, y, w, h) + label(NAMES[species], x + w / 2, y + h - 14)
+    const x = gap + (i % columns) * (w + gap)
+    const y = gap + Math.floor(i / columns) * (h + gap)
+    return card(x, y, w, h) + figure(species, "idle", 0.3, x + 5, y + 8, w - 10) + label(NAMES[species], x + w / 2, y + h - 14)
   }).join("")
-  const animation = Array.from({ length: frames }, (_, f) => {
-    const [pose] = POSES[Math.floor(f / perPose)]!
-    const t = (f % perPose) / perPose
-    const figures = SPECIES.map((species, i) => {
-      const { x, y } = spot(i)
-      return figure(species, pose, t, x + 5, y + 8, w - 10)
-    }).join("")
-    return `<g class="f" style="animation-delay:${n(f * 0.18)}s">${figures}</g>`
-  }).join("")
-  return page(width, rows * (h + gap) + gap, cards + animation, style)
+  return page(width, rows * (h + gap) + gap, cards)
 }
 
-/** A still table: one row per character, one column per pose. */
-function characters() {
-  const [size, gap, left, top] = [132, 8, 100, 40]
-  const width = left + POSES.length * (size + gap) + gap
-  const height = top + SPECIES.length * (size + gap) + gap
-  const heads = POSES.map(([, name], c) => label(name, left + c * (size + gap) + size / 2, 26)).join("")
-  const rows = SPECIES.map((species, r) => {
-    const y = top + r * (size + gap)
-    const cells = POSES.map(([pose], c) => {
-      const x = left + c * (size + gap)
-      return card(x, y, size, size) + figure(species, pose, 0.3, x + 4, y + 4, size - 8)
-    }).join("")
-    return label(NAMES[species], left / 2, y + size / 2 + 5) + cells
-  }).join("")
-  return page(width, height, heads + rows)
-}
-
-writeFileSync("docs/demo.svg", demo())
 writeFileSync("docs/characters.svg", characters())

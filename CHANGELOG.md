@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.6.0 - 2026-12-20
+
+### Removed
+- Levels, growth stages and XP.
+
+### Changed
+- The README shows one still picture instead of an animation.
+
 ## 0.5.0 - 2026-12-20
 
 ### Added

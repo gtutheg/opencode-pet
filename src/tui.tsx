@@ -1,7 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
-import { care, cleanName, levelOf, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
+import { care, cleanName, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
 import { caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
@@ -41,7 +41,6 @@ const tui: TuiPlugin = async (api) => {
     return sessionLabel(meters, session, Date.now())
   }
   const reasoning = new Set<string>()
-  let level: number | undefined
   let ticks = 0
   const size = () => sizeFor(api.renderer.height)
 
@@ -81,9 +80,6 @@ const tui: TuiPlugin = async (api) => {
     api.ui.toast({ title: "Pet", message, variant })
 
   const show = (next: Pet) => {
-    const now = levelOf(next.xp)
-    if (level !== undefined && now > level) toast(`${next.name} reached level ${now}!`, "success")
-    level = now
     setPet(next)
   }
 
@@ -183,7 +179,7 @@ const tui: TuiPlugin = async (api) => {
       {(current) => (
         <box flexDirection="column">
           <text fg={props.theme.text}>
-            <b>{current().name}</b> Lv {levelOf(current().xp)}
+            <b>{current().name}</b>
           </text>
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
           {/* One line: a short terminal clips whatever follows it. */}

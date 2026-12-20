@@ -2,16 +2,14 @@
 
 export const SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"] as const
 export type Species = (typeof SPECIES)[number]
-export type Stage = "hatchling" | "baby" | "adult" | "elder"
 export type Mood = "happy" | "content" | "hungry" | "tired" | "sad"
-export type Activity = "tool" | "edit" | "turn" | "error"
+export type Activity = "turn" | "error"
 export type Care = "feed" | "play" | "nap"
 
 export interface Pet {
   version: 1
   name: string
   species: Species
-  xp: number
   food: number
   fullness: number
   energy: number
@@ -38,7 +36,6 @@ export function createPet(now: number): Pet {
     version: 1,
     name: "Pixel",
     species: "cat",
-    xp: 0,
     food: 3,
     fullness: 80,
     energy: 80,
@@ -61,7 +58,6 @@ export function normalize(input: unknown, now: number): Pet {
     version: 1,
     name: cleanName(raw.name) ?? base.name,
     species: SPECIES.find((s) => s === raw.species) ?? RENAMED[String(raw.species)] ?? base.species,
-    xp: num("xp", base.xp),
     food: num("food", base.food, FOOD_LIMIT),
     fullness: num("fullness", base.fullness, 100),
     energy: num("energy", base.energy, 100),
@@ -92,10 +88,7 @@ export function tick(pet: Pet, now: number): Pet {
 
 export function reward(pet: Pet, activity: Activity, now: number): Pet {
   const next = tick(pet, now)
-  if (activity === "tool") next.xp += 1
-  if (activity === "edit") next.xp += 2
   if (activity === "turn") {
-    next.xp += 10
     next.food = clamp(next.food + 1, FOOD_LIMIT)
   }
   if (activity === "error") next.happiness = clamp(next.happiness - 5)
@@ -125,19 +118,6 @@ export function care(pet: Pet, action: Care, now: number): { pet: Pet; ok: boole
   next.lastNapAt = now
   next.energy = clamp(next.energy + 40)
   return done(`${next.name} took a nap.`)
-}
-
-export const xpForLevel = (level: number) => 25 * level * (level - 1)
-
-export function levelOf(xp: number): number {
-  return Math.floor((1 + Math.sqrt(1 + (4 * Math.max(0, xp)) / 25)) / 2)
-}
-
-export function stageOf(level: number): Stage {
-  if (level < 2) return "hatchling"
-  if (level < 5) return "baby"
-  if (level < 10) return "adult"
-  return "elder"
 }
 
 export function moodOf(pet: Pet): Mood {

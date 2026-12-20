@@ -1,6 +1,6 @@
 import { draw } from "../../gui/art/characters.ts"
 import { render, type Run } from "../art/raster.ts"
-import { levelOf, moodOf, stageOf, xpForLevel, type Pet, type Species } from "./pet.ts"
+import { moodOf, type Pet, type Species } from "./pet.ts"
 import type { Pose } from "./pose.ts"
 
 export type { Run }
@@ -53,16 +53,12 @@ export function bar(value: number, width = 10): string {
 }
 
 export function summary(pet: Pet): string[] {
-  const level = levelOf(pet.xp)
-  const into = Math.floor(pet.xp - xpForLevel(level))
-  const need = xpForLevel(level + 1) - xpForLevel(level)
   return [
-    `${pet.name} · Lv ${level} ${stageOf(level)} ${pet.species}`,
+    `${pet.name} · ${pet.species}`,
     `Mood      ${moodOf(pet)}`,
     `Fullness  ${bar(pet.fullness)} ${Math.round(pet.fullness)}`,
     `Energy    ${bar(pet.energy)} ${Math.round(pet.energy)}`,
     `Happiness ${bar(pet.happiness)} ${Math.round(pet.happiness)}`,
-    `XP        ${into}/${need}`,
     `Food      ${pet.food}`,
   ]
 }

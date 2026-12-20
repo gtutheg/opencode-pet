@@ -27,11 +27,9 @@ const server: Plugin = async ({ client }) => {
     "tool.execute.after": async ({ tool: name, sessionID }) => {
       if (name.startsWith("pet_")) return
       active.add(sessionID)
-      await earn("tool")
     },
 
     event: async ({ event }) => {
-      if (event.type === "file.edited") await earn("edit")
       // Pressing Esc is reported as an error too, but nothing went wrong.
       if (event.type === "session.error" && event.properties.error?.name !== "MessageAbortedError")
         await earn("error")

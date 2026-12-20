@@ -1,6 +1,6 @@
 // Server part for OpenCode 2.x, which the desktop app runs.
 import type { Snapshot } from "../gui/snapshot.ts"
-import { care, cleanName, levelOf, reward, SPECIES, stageOf, tick, xpForLevel, type Activity, type Care, type Species } from "./core/pet.ts"
+import { care, cleanName, reward, SPECIES, tick, type Activity, type Care, type Species } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
@@ -17,13 +17,12 @@ interface ToolInfo {
 interface ToolEvent {
   tool: string
   sessionID: string
-  status?: "completed" | "error"
 }
 export interface Context {
   rpc: { register(definition: object, handlers: Record<string, (input: unknown) => Promise<object>>): Promise<unknown> }
   tool: {
     transform(edit: (editor: { add(tool: ToolInfo): void }) => void): Promise<unknown>
-    hook(name: "execute.before" | "execute.after", run: (event: ToolEvent) => void | Promise<void>): Promise<unknown>
+    hook(name: "execute.before", run: (event: ToolEvent) => void | Promise<void>): Promise<unknown>
   }
   event: { subscribe(options: { signal: AbortSignal }): AsyncIterable<{ id: string; type: string; created: number; data?: unknown }> }
 }
@@ -34,8 +33,6 @@ const DELTAS: Record<string, boolean> = {
   "session.reasoning.delta": true,
   "session.tool.input.delta": false,
 }
-
-const EDITS = ["edit", "write", "patch", "apply_patch"]
 
 // The host runs one instance per project in one process, so these are shared.
 let activity = rest
@@ -64,21 +61,16 @@ async function earn(kind: Activity) {
 
 export async function snapshot(): Promise<Snapshot> {
   const pet = await load()
-  const level = levelOf(pet.xp)
   const pose = poseAt(activity, Date.now())
   return {
     name: pet.name,
     species: pet.species,
-    level,
-    stage: stageOf(level),
     pose,
     caption: caption(pet, pose, problemAt(activity, Date.now())),
     fullness: Math.round(pet.fullness),
     energy: Math.round(pet.energy),
     happiness: Math.round(pet.happiness),
     food: pet.food,
-    xp: Math.floor(pet.xp - xpForLevel(level)),
-    xpNext: xpForLevel(level + 1) - xpForLevel(level),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
   }
 }
@@ -148,11 +140,6 @@ export async function setup(ctx: Context) {
     if (event.tool.startsWith("pet_")) return
     worked.add(event.sessionID)
     signal({ type: "tool", session: event.sessionID })
-  })
-  await ctx.tool.hook("execute.after", async (event) => {
-    if (event.tool.startsWith("pet_")) return
-    await earn("tool")
-    if (event.status === "completed" && EDITS.includes(event.tool)) await earn("edit")
   })
 
   const abort = new AbortController()

@@ -24,19 +24,20 @@ test("concurrent updates from several processes are not lost", async () => {
     import { update } from ${JSON.stringify(store)}
     import { reward } from ${JSON.stringify(rules)}
     const file = ${JSON.stringify(file)}
-    await Promise.all(Array.from({ length: 10 }, () =>
-      update((pet, now) => ({ pet: reward(pet, "tool", now) }), file)))
+    await Promise.all(Array.from({ length: 5 }, () =>
+      update((pet, now) => ({ pet: reward(pet, "turn", now) }), file)))
   `
   const run = () => promisify(execFile)(process.execPath, ["--input-type=module", "-e", script])
   await Promise.all([run(), run(), run()])
-  assert.equal((await load(file)).xp, 30)
+  // 3 to start with, plus one for each of the 15 updates.
+  assert.equal((await load(file)).food, 18)
   assert.deepEqual(await readdir(join(root, "shared")), ["pet.json"])
 })
 
 test("a damaged file is backed up", async () => {
   const file = join(root, "damaged.json")
   await writeFile(file, "{ nope")
-  await update((pet, now) => ({ pet: reward(pet, "tool", now) }), file)
-  assert.equal((await load(file)).xp, 1)
+  await update((pet, now) => ({ pet: reward(pet, "turn", now) }), file)
+  assert.equal((await load(file)).food, 4)
   assert.ok((await readdir(root)).some((name) => name.startsWith("damaged.json.corrupt-")))
 })

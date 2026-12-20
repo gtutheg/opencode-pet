@@ -44,7 +44,6 @@ test("the 2.x server rewards work and follows the session", async () => {
     event: {
       async *subscribe() {
         await hooks["execute.before"]!({ tool: "edit", sessionID: "s" })
-        await hooks["execute.after"]!({ tool: "edit", sessionID: "s", status: "completed" })
         yield* queue
         drained()
       },
@@ -54,8 +53,7 @@ test("the 2.x server rewards work and follows the session", async () => {
   await done
   const state = await methods.state({})
   assert.equal(state.pose, "success")
-  // tool 1 + edit 2 + turn 10, and the repeated event counted once.
-  assert.equal(state.xp, 13)
+  // The repeated event counts once.
   assert.equal(state.food, 4)
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.
   assert.deepEqual(state.speeds, { s: "40 t/s" })

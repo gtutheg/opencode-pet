@@ -75,11 +75,11 @@ export default plugin.defineWindow((ctx) => {
       return view.Memo("pet", `${props.sessionId}:${changed.Version()}`, () => {
         if (!pet) return ui.col({ w: "full", pad: 16 }, [ui.text(notice || "Waking up…", { color: "text-weak" })])
         return ui.col({ w: "full", pad: 16, gap: 10, align: "center" }, [
-          ui.text(`${pet.name} · Lv ${pet.level} ${pet.stage}`, { weight: "semibold" }),
+          ui.text(pet.name, { weight: "semibold" }),
           portrait(pet, 260),
           ui.text(pet.caption, { color: pet.pose === "error" ? "status-danger" : "text-weak" }),
           ui.text(speedOf(pet, props.sessionId), { size: 16, weight: "semibold" }),
-          ui.text(`Food ${pet.food} · XP ${pet.xp}/${pet.xpNext}`, { size: 12, color: "text-weak" }),
+          ui.text(`Food ${pet.food}`, { size: 12, color: "text-weak" }),
           ui.row({ gap: 8 }, [button(view, "Feed", "feed"), button(view, "Play", "play"), button(view, "Nap", "nap")]),
           ui.segmented({
             value: pet.species,

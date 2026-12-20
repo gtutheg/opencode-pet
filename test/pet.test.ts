@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { care, cleanName, createPet, levelOf, normalize, reward, SPECIES, tick, xpForLevel } from "../src/core/pet.ts"
+import { care, cleanName, createPet, normalize, reward, SPECIES, tick } from "../src/core/pet.ts"
 import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
 import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
@@ -8,22 +8,14 @@ import { bar, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
 const HOUR = 3_600_000
 
-test("level curve matches its inverse at every boundary", () => {
-  for (let level = 2; level <= 60; level++) {
-    assert.equal(levelOf(xpForLevel(level)), level)
-    assert.equal(levelOf(xpForLevel(level) - 1), level - 1)
-  }
-})
-
 test("decay is capped at 24 hours and ignores a clock that goes backwards", () => {
   const pet = createPet(0)
   assert.deepEqual(tick(pet, 24 * HOUR).fullness, tick(pet, 1000 * HOUR).fullness)
   assert.equal(tick(createPet(HOUR), 0).fullness, 80)
 })
 
-test("a finished turn gives XP and food", () => {
+test("a finished turn gives food", () => {
   const pet = reward(createPet(0), "turn", 0)
-  assert.equal(pet.xp, 10)
   assert.equal(pet.food, 4)
 })
 
@@ -47,11 +39,10 @@ test("tired pets cannot play", () => {
 })
 
 test("normalize repairs bad data and strips escapes from names", () => {
-  const pet = normalize({ name: "\u001b[31mBo", species: "shark", xp: -5, food: 999, energy: "x" }, 0)
+  const pet = normalize({ name: "\u001b[31mBo", species: "shark", food: 999, energy: "x" }, 0)
   assert.equal(pet.name, "[31mBo")
   assert.equal(pet.species, "cat")
   assert.equal(normalize({ species: "robot" }, 0).species, "octopus")
-  assert.equal(pet.xp, 0)
   assert.equal(pet.food, 20)
   assert.equal(pet.energy, 80)
   assert.equal(cleanName("   "), undefined)

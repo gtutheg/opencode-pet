@@ -10,7 +10,7 @@ It reacts to what the agent is doing and costs no model tokens.
 ![OpenCode terminal 1.19](https://img.shields.io/badge/OpenCode%20terminal-1.19-4ee6ff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b46bff)](LICENSE)
 
-<img src="docs/demo.svg" alt="Eight animated characters cycling through their poses" width="820">
+<img src="docs/characters.svg" alt="The eight characters" width="820">
 
 </div>
 
@@ -34,10 +34,6 @@ It reacts to what the agent is doing and costs no model tokens.
 - **No model cost:** the panel and slash commands run locally
 
 ## Characters and poses
-
-<div align="center">
-<img src="docs/characters.svg" alt="All eight characters in all five poses" width="820">
-</div>
 
 | Pose | When |
 | --- | --- |
@@ -141,7 +137,7 @@ estimate speed and does not store any conversation content.
 ```sh
 npm test            # rules, storage, rendering, the 2.x server
 npm run typecheck
-npm run gallery     # redraw the README pictures
+npm run gallery     # redraw the README picture
 npm run preview -- preview.png   # check the terminal drawing
 ```
 
