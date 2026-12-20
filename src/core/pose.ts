@@ -5,13 +5,17 @@ export type Pose = "idle" | "work" | "think" | "error" | "success"
 export type Signal =
   /** `stop` ends a session without celebrating, e.g. when the user interrupts. */
   | { type: "busy" | "tool" | "think" | "idle" | "stop"; session: string }
-  | { type: "error"; session?: string }
+  | { type: "error"; session?: string; message?: string }
+  /** The request failed and will be tried again at `until`. */
+  | { type: "retry"; session: string; message: string; until: number }
+  /** Output is arriving again, so an earlier problem of this session is over. */
+  | { type: "recovered"; session: string }
 
 export interface Activity {
   /** What each running session is doing. */
   running: ReadonlyMap<string, "work" | "think">
   /** A short reaction that overrides the running pose until it expires. */
-  flash?: { pose: "error" | "success"; until: number }
+  flash?: { pose: "error" | "success"; until: number; message?: string; session?: string }
 }
 
 export const HOLD = { error: 8_000, success: 6_000 }
@@ -23,7 +27,20 @@ export function step(activity: Activity, signal: Signal, now: number): Activity 
 
   if (signal.type === "error") {
     if (signal.session) running.delete(signal.session)
-    return { running, flash: { pose: "error", until: now + HOLD.error } }
+    const flash = { pose: "error", until: now + HOLD.error, message: signal.message, session: signal.session } as const
+    return { running, flash }
+  }
+
+  if (signal.type === "retry") {
+    // Stay panicked for the whole wait, which can be far longer than a reaction.
+    const until = Math.max(now + HOLD.error, signal.until + 2_000)
+    running.set(signal.session, "think")
+    return { running, flash: { pose: "error", until, message: signal.message, session: signal.session } }
+  }
+
+  if (signal.type === "recovered") {
+    const over = activity.flash?.pose === "error" && activity.flash.session === signal.session
+    return over ? { ...activity, flash: undefined } : activity
   }
 
   if (signal.type === "stop") {
@@ -51,4 +68,9 @@ export function poseAt(activity: Activity, now: number): Pose {
   const running = [...activity.running.values()]
   if (running.includes("work")) return "work"
   return running.length > 0 ? "think" : "idle"
+}
+
+/** The error text to show while the pet panics. */
+export function problemAt(activity: Activity, now: number): string | undefined {
+  return activity.flash && activity.flash.until > now ? activity.flash.message : undefined
 }

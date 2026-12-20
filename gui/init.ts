@@ -80,7 +80,8 @@ export default plugin.defineWindow((ctx) => {
         return ui.col({ w: "full", pad: 16, gap: 10, align: "center" }, [
           ui.text(`${pet.name} · Lv ${pet.level} ${pet.stage}`, { weight: "semibold" }),
           portrait(pet, 260),
-          ui.text(pet.caption, { color: "text-weak" }),
+          ui.text(pet.caption, { color: pet.pose === "error" ? "status-danger" : "text-weak" }),
+          ui.text(pet.speed, { size: 16, weight: "semibold" }),
           bar("Fullness", pet.fullness, "success"),
           bar("Energy", pet.energy, "accent"),
           bar("Happiness", pet.happiness, "warning"),
@@ -103,7 +104,7 @@ export default plugin.defineWindow((ctx) => {
     render: (view) => {
       lastRender = Date.now()
       return view.Memo("mini", `${changed.Version()}`, () =>
-        pet ? ui.col({ align: "center", pad: 8, gap: 4 }, [portrait(pet, 120), ui.text(pet.caption, { size: 12, color: "text-weak" })]) : null,
+        pet ? ui.col({ align: "center", pad: 8, gap: 4 }, [portrait(pet, 120), ui.text(pet.caption, { size: 12, color: pet.pose === "error" ? "status-danger" : "text-weak" }), ui.text(pet.speed, { size: 12, weight: "semibold" })]) : null,
       )
     },
   })

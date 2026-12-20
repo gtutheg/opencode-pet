@@ -15,4 +15,6 @@ export interface Snapshot {
   food: number
   xp: number
   xpNext: number
+  /** Ready-made label such as "42 t/s". */
+  speed: string
 }

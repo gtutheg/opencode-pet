@@ -1,7 +1,8 @@
 // Server part for OpenCode 2.x, which the desktop app runs.
 import type { Snapshot } from "../gui/snapshot.ts"
 import { care, cleanName, levelOf, reward, SPECIES, stageOf, tick, xpForLevel, type Activity, type Care, type Species } from "./core/pet.ts"
-import { poseAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
+import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
+import { measure, silent, speedLabel } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
@@ -24,13 +25,21 @@ export interface Context {
     transform(edit: (editor: { add(tool: ToolInfo): void }) => void): Promise<unknown>
     hook(name: "execute.before" | "execute.after", run: (event: ToolEvent) => void | Promise<void>): Promise<unknown>
   }
-  event: { subscribe(options: { signal: AbortSignal }): AsyncIterable<{ id: string; type: string; data?: unknown }> }
+  event: { subscribe(options: { signal: AbortSignal }): AsyncIterable<{ id: string; type: string; created: number; data?: unknown }> }
+}
+
+/** Streamed output of a model step; `true` marks reasoning. */
+const DELTAS: Record<string, boolean> = {
+  "session.text.delta": false,
+  "session.reasoning.delta": true,
+  "session.tool.input.delta": false,
 }
 
 const EDITS = ["edit", "write", "patch", "apply_patch"]
 
 // The host runs one instance per project in one process, so these are shared.
 let activity = rest
+let meter = silent
 const seen = new Set<string>()
 const worked = new Set<string>()
 
@@ -40,7 +49,7 @@ const signal = (next: Signal) => (activity = step(activity, next, Date.now()))
 function first(id: string) {
   if (seen.has(id)) return false
   seen.add(id)
-  if (seen.size > 500) seen.delete(seen.values().next().value!)
+  if (seen.size > 5000) seen.delete(seen.values().next().value!)
   return true
 }
 
@@ -63,13 +72,14 @@ export async function snapshot(): Promise<Snapshot> {
     level,
     stage: stageOf(level),
     pose,
-    caption: caption(pet, pose),
+    caption: caption(pet, pose, problemAt(activity, Date.now())),
     fullness: Math.round(pet.fullness),
     energy: Math.round(pet.energy),
     happiness: Math.round(pet.happiness),
     food: pet.food,
     xp: Math.floor(pet.xp - xpForLevel(level)),
     xpNext: xpForLevel(level + 1) - xpForLevel(level),
+    speed: speedLabel(meter, Date.now()),
   }
 }
 
@@ -148,9 +158,32 @@ export async function setup(ctx: Context) {
   const abort = new AbortController()
   const listen = async () => {
     for await (const event of ctx.event.subscribe({ signal: abort.signal })) {
-      if (!event.type.startsWith("session.execution.") && event.type !== "session.reasoning.started") continue
-      if (!first(event.id)) continue
-      const { sessionID: session } = event.data as { sessionID: string }
+      const reasoning = DELTAS[event.type]
+      const relevant =
+        reasoning !== undefined ||
+        event.type.startsWith("session.execution.") ||
+        event.type === "session.reasoning.started" ||
+        event.type === "session.step.ended" ||
+        event.type === "session.retry.scheduled"
+      if (!relevant || !first(event.id)) continue
+      if (reasoning !== undefined) {
+        const { assistantMessageID: message, delta: text } = event.data as { assistantMessageID: string; delta: string }
+        meter = measure(meter, { type: "delta", message, text, reasoning, at: event.created })
+        signal({ type: "recovered", session: (event.data as { sessionID: string }).sessionID })
+        continue
+      }
+      if (event.type === "session.step.ended") {
+        const { assistantMessageID: message, tokens } = event.data as {
+          assistantMessageID: string
+          tokens: { output: number; reasoning: number }
+        }
+        meter = measure(meter, { type: "done", message, output: tokens.output, reasoning: tokens.reasoning, at: event.created })
+        continue
+      }
+      const { sessionID: session, error, at } = event.data as { sessionID: string; error?: { message?: string }; at?: number }
+      if (event.type === "session.retry.scheduled") {
+        signal({ type: "retry", session, message: error?.message ?? "Retrying…", until: at ?? Date.now() })
+      }
       if (event.type === "session.execution.started") signal({ type: "busy", session })
       if (event.type === "session.reasoning.started") signal({ type: "think", session })
       if (event.type === "session.execution.succeeded") {
@@ -159,7 +192,7 @@ export async function setup(ctx: Context) {
         if (worked.delete(session)) await earn("turn")
       }
       if (event.type === "session.execution.failed") {
-        signal({ type: "error", session })
+        signal({ type: "error", session, message: error?.message })
         await earn("error")
       }
       if (event.type === "session.execution.interrupted") {

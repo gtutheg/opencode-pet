@@ -9,6 +9,8 @@ terminal UI. It grows as you code and costs **no model tokens** to play with.
 
 - Four characters: chameleon, octopus, fox and cat, animated in colour
 - Five live poses that follow what OpenCode is doing
+- A tokens-per-second counter under the pet (`~` marks a live estimate; the
+  plain number uses the token count the provider reports)
 - XP and food earned from real activity: tool calls, file edits, finished turns
 - Fullness, energy, happiness and mood that change over time
 - Shown in the sidebar and on the home screen, with level-up toasts
@@ -91,7 +93,7 @@ You can also ask the agent ("how is my pet?"). It uses the `pet_status`,
 | Watching | nothing is running |
 | Thinking | the model is reasoning or about to answer |
 | Bug hunting | a tool is running |
-| Panic | a session error (not when you press Esc) |
+| Panic | a session error or a retry, such as "Too many requests"; the message is shown under the pet (not when you press Esc) |
 | Success | the last running session has finished |
 
 The pictures need a terminal with true colour. They are 36×18 cells from 50

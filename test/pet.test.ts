@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { care, cleanName, createPet, levelOf, normalize, reward, SPECIES, tick, xpForLevel } from "../src/core/pet.ts"
-import { HOLD, poseAt, rest, step } from "../src/core/pose.ts"
+import { HOLD, poseAt, problemAt, rest, step } from "../src/core/pose.ts"
+import { measure, silent, speedLabel } from "../src/core/speed.ts"
 import { render } from "../src/art/raster.ts"
 import { bar, FRAMES, sizeFor, sprite } from "../src/core/view.ts"
 
@@ -102,4 +103,26 @@ test("an error is not celebrated, and a subagent finishing is not the end", () =
 test("bars have a fixed width", () => {
   assert.equal(bar(-1), "░".repeat(10))
   assert.equal(bar(500), "█".repeat(10))
+})
+
+test("speed is estimated while streaming and exact afterwards", () => {
+  const delta = (at: number) => ({ type: "delta", message: "m", text: "x".repeat(200), reasoning: false, at }) as const
+  let meter = measure(measure(silent, delta(0)), delta(1000))
+  assert.equal(speedLabel(silent, 0), "– t/s")
+  assert.equal(speedLabel(meter, 1000), "~100 t/s")
+  meter = measure(meter, { type: "done", message: "m", output: 90, reasoning: 0, at: 1000 })
+  assert.equal(speedLabel(meter, 9000), "90 t/s")
+  // A step too short to measure keeps the previous figure.
+  meter = measure(measure(meter, delta(9000)), { type: "done", message: "m", output: 500, reasoning: 0, at: 9000 })
+  assert.equal(speedLabel(meter, 9000), "90 t/s")
+})
+
+test("a retry keeps the pet panicked with the message until output returns", () => {
+  let activity = step(rest, { type: "retry", session: "a", message: "Too many requests.", until: 60_000 }, 0)
+  assert.equal(poseAt(activity, 59_000), "error")
+  assert.equal(problemAt(activity, 59_000), "Too many requests.")
+  assert.equal(step(activity, { type: "recovered", session: "b" }, 1), activity)
+  activity = step(activity, { type: "recovered", session: "a" }, 1)
+  assert.equal(poseAt(activity, 1), "think")
+  assert.equal(problemAt(activity, 1), undefined)
 })

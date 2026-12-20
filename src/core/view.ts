@@ -31,10 +31,15 @@ export function sprite(species: Species, pose: Pose, frame: number, { cols, rows
   return cells
 }
 
-export function caption(pet: Pet, pose: Pose): string {
+export function caption(pet: Pet, pose: Pose, problem?: string): string {
   if (pose === "work") return "bug hunting…"
   if (pose === "think") return "thinking…"
-  if (pose === "error") return "PANIC!"
+  if (pose === "error") {
+    // Provider messages can be long and multi-line.
+    const text = problem?.replace(/[\p{C}\s]+/gu, " ").trim()
+    if (!text) return "PANIC!"
+    return text.length > 90 ? `${text.slice(0, 89)}…` : text
+  }
   if (pose === "success") return "SUCCESS!"
   const mood = moodOf(pet)
   if (mood === "hungry") return "feed me…"

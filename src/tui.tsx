@@ -2,7 +2,8 @@
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
 import { care, cleanName, levelOf, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
-import { poseAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
+import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
+import { measure, silent, speedLabel, type SpeedSignal } from "./core/speed.ts"
 import { bar, caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
@@ -26,8 +27,16 @@ function Portrait(props: { pet: Pet; pose: Pose; frame: number; size: Size }) {
 const tui: TuiPlugin = async (api) => {
   const [pet, setPet] = createSignal<Pet>()
   const [pose, setPose] = createSignal<Pose>("idle")
+  const [problem, setProblem] = createSignal<string>()
   const [frame, setFrame] = createSignal(0)
   let activity = rest
+  let meter = silent
+  const [speed, setSpeed] = createSignal(speedLabel(silent, 0))
+  const count = (next: SpeedSignal) => {
+    meter = measure(meter, next)
+    setSpeed(speedLabel(meter, Date.now()))
+  }
+  const reasoning = new Set<string>()
   let level: number | undefined
   let ticks = 0
   const size = () => sizeFor(api.renderer.height)
@@ -35,16 +44,31 @@ const tui: TuiPlugin = async (api) => {
   const signal = (next: Signal) => {
     activity = step(activity, next, Date.now())
     setPose(poseAt(activity, Date.now()))
+    setProblem(problemAt(activity, Date.now()))
   }
 
-  api.event.on("session.status", ({ properties }) =>
-    signal({ type: properties.status.type === "idle" ? "idle" : "busy", session: properties.sessionID }),
-  )
+  api.event.on("session.status", ({ properties: { sessionID: session, status } }) => {
+    if (status.type === "retry") signal({ type: "retry", session, message: status.message, until: status.next })
+    else signal({ type: status.type === "idle" ? "idle" : "busy", session })
+  })
   api.event.on("session.idle", ({ properties }) => signal({ type: "idle", session: properties.sessionID }))
   api.event.on("session.error", ({ properties }) => {
-    if (properties.error?.name !== "MessageAbortedError") signal({ type: "error", session: properties.sessionID })
+    if (properties.error?.name !== "MessageAbortedError") {
+      const data = properties.error?.data as { message?: string } | undefined
+      signal({ type: "error", session: properties.sessionID, message: data?.message })
+    }
+  })
+  api.event.on("message.part.delta", ({ properties: p }) => {
+    signal({ type: "recovered", session: p.sessionID })
+    count({ type: "delta", message: p.messageID, text: p.delta, reasoning: reasoning.has(p.partID), at: Date.now() })
+  })
+  api.event.on("message.updated", ({ properties: { info } }) => {
+    if (info.role !== "assistant" || !info.time.completed) return
+    const { output, reasoning } = info.tokens
+    count({ type: "done", message: info.id, output, reasoning, at: info.time.completed })
   })
   api.event.on("message.part.updated", ({ properties: { part } }) => {
+    if (part.type === "reasoning") reasoning.add(part.id)
     if (part.type === "tool" && part.state.status === "running") signal({ type: "tool", session: part.sessionID })
     if (part.type === "reasoning" && !part.time.end) signal({ type: "think", session: part.sessionID })
   })
@@ -158,7 +182,8 @@ const tui: TuiPlugin = async (api) => {
             <b>{current().name}</b> Lv {levelOf(current().xp)}
           </text>
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
-          <text fg={props.theme.accent}>{caption(current(), pose())}</text>
+          <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>{caption(current(), pose(), problem())}</text>
+          <text fg={props.theme.text}>{speed()}</text>
           <text fg={props.theme.textMuted}>Full {bar(current().fullness)}</text>
           <text fg={props.theme.textMuted}>Nrg  {bar(current().energy)}</text>
           <text fg={props.theme.textMuted}>Joy  {bar(current().happiness)}</text>
@@ -181,7 +206,7 @@ const tui: TuiPlugin = async (api) => {
               <box alignItems="center" paddingTop={1} flexShrink={0}>
                 <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
                 <text fg={ctx.theme.current.textMuted}>
-                  {current().name} · {caption(current(), pose())} · /pet
+                  {current().name} · {caption(current(), pose(), problem())} · /pet
                 </text>
               </box>
             )}
@@ -196,6 +221,8 @@ const tui: TuiPlugin = async (api) => {
     ticks++
     setFrame(ticks % FRAMES)
     setPose(poseAt(activity, Date.now()))
+    setProblem(problemAt(activity, Date.now()))
+    setSpeed(speedLabel(meter, Date.now()))
     if (ticks % Math.round(REFRESH / FRAME) === 0) void refresh()
   }, FRAME)
   api.lifecycle.onDispose(() => clearInterval(timer))
