@@ -1,4 +1,4 @@
-import { draw } from "../art/characters.ts"
+import { draw } from "../../gui/art/characters.ts"
 import { render, type Run } from "../art/raster.ts"
 import { levelOf, moodOf, stageOf, xpForLevel, type Pet, type Species } from "./pet.ts"
 import type { Pose } from "./pose.ts"

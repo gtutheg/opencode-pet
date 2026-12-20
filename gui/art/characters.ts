@@ -1,7 +1,7 @@
 // The four companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
-import type { Species } from "../core/pet.ts"
-import type { Pose } from "../core/pose.ts"
-import type { Point, Shape } from "./raster.ts"
+import type { Species } from "../../src/core/pet.ts"
+import type { Pose } from "../../src/core/pose.ts"
+import type { Point, Shape } from "./shapes.ts"
 
 const ink = "#141c2c"
 const white = "#ffffff"

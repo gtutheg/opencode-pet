@@ -3,7 +3,8 @@
 export type Pose = "idle" | "work" | "think" | "error" | "success"
 
 export type Signal =
-  | { type: "busy" | "tool" | "think" | "idle"; session: string }
+  /** `stop` ends a session without celebrating, e.g. when the user interrupts. */
+  | { type: "busy" | "tool" | "think" | "idle" | "stop"; session: string }
   | { type: "error"; session?: string }
 
 export interface Activity {
@@ -23,6 +24,11 @@ export function step(activity: Activity, signal: Signal, now: number): Activity 
   if (signal.type === "error") {
     if (signal.session) running.delete(signal.session)
     return { running, flash: { pose: "error", until: now + HOLD.error } }
+  }
+
+  if (signal.type === "stop") {
+    running.delete(signal.session)
+    return { ...activity, running }
   }
 
   if (signal.type === "idle") {

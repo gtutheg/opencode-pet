@@ -1,0 +1,8 @@
+id = "opencode-pet"
+name = "OpenCode Pet"
+version = "0.3.0"
+contract = "1.22"
+entry = "init.ts"
+description = "An animated companion that reacts to what the agent is doing"
+# Needed to read the pet from this plugin's own server part.
+capabilities = ["server-rpc"]

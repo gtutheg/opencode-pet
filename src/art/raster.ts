@@ -1,13 +1,8 @@
 // A tiny vector rasteriser for terminal cells. Shapes live on a 100×100 canvas.
 
-export type Point = readonly [number, number]
+import type { Point, Shape } from "../../gui/art/shapes.ts"
 
-export type Shape = { color: string; outline?: boolean } & (
-  | { kind: "ellipse"; x: number; y: number; rx: number; ry: number }
-  | { kind: "poly"; points: readonly Point[] }
-  /** A thick rounded polyline whose radius tapers from `from` to `to`. */
-  | { kind: "line"; points: readonly Point[]; from: number; to: number }
-)
+export type { Point, Shape }
 
 /** A stretch of terminal cells sharing the same colours. */
 export interface Run {

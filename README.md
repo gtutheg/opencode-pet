@@ -1,7 +1,7 @@
 # opencode-pet
 
-A virtual pet for [OpenCode](https://opencode.ai). It lives in your terminal,
-grows as you code, and costs **no model tokens** to play with.
+A virtual pet for [OpenCode](https://opencode.ai), both the desktop app and the
+terminal UI. It grows as you code and costs **no model tokens** to play with.
 
 ![The characters as drawn in the terminal](docs/sprites.png)
 
@@ -17,7 +17,8 @@ grows as you code, and costs **no model tokens** to play with.
 
 ## Requirements
 
-- OpenCode 1.19.x (tested with 1.19.4)
+- OpenCode desktop 2.x (server tested with 2.6.6), and/or the 1.19.x terminal UI
+  (tested with 1.19.4)
 - Node.js 22.18+ and npm, to install dependencies and run the tests
 
 ## Install
@@ -51,7 +52,23 @@ grows as you code, and costs **no model tokens** to play with.
 
 To uninstall, remove the two entries. Delete the state file to reset the pet.
 
-## Commands
+## Desktop app
+
+The desktop app reads the same `opencode.json` entry; `tui.json` is not needed.
+
+1. Add the folder to `opencode.json` as above (`"plugin"` or `"plugins"`).
+2. Restart the app.
+3. When the app asks, or under **Settings > Extensions > Plugins**, enable
+   **OpenCode Pet**. It asks for one capability, `server-rpc`, to read the pet
+   from its own server part.
+
+You get a small animated pet in the sidebar footer and a **Pet** panel (`/pet`)
+with stats, Feed, Play and Nap buttons and a character picker. Rename it by
+asking the agent.
+
+The desktop GUI plugin API is experimental and may change between releases.
+
+## Terminal commands
 
 | Command | What it does |
 | --- | --- |
@@ -116,8 +133,9 @@ Nothing is sent over the network.
 
 ## Artwork
 
-The characters are drawn from vector shapes in `src/art/characters.ts` and
-rasterised to quadrant block characters at runtime. `node tools/preview.ts
+The characters are drawn from vector shapes in `gui/art/characters.ts`. The
+desktop app draws them on a canvas; the terminal rasterises them to quadrant
+block characters. `node tools/preview.ts
 out.png` renders them to an image.
 
 ## Development

@@ -7,7 +7,8 @@ without costing any model tokens for everyday interaction.
 
 ## Target
 
-OpenCode 1.19.x, using the `@opencode-ai/plugin` v1 module format. A v1 module
+OpenCode 2.x (desktop app) and 1.19.x (terminal). The 1.x side uses the
+`@opencode-ai/plugin` v1 module format. A v1 module
 may export `server` **or** `tui`, never both, so the package ships two
 entrypoints.
 
@@ -33,10 +34,20 @@ entrypoints.
 | `src/core/pose.ts` | Turn session events into a pose | nothing |
 | `src/core/view.ts` | Animation frames, captions, bars, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
-| `src/art/characters.ts` | The four characters, per pose and time | `raster.ts` |
+| `gui/art/characters.ts` | The four characters, per pose and time | `shapes.ts` |
+| `gui/init.ts` | Desktop panel and sidebar pet | `art`, server RPC |
+| `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | React to coding activity, expose agent tools | `store`, plugin API |
 | `src/tui.tsx` | Sidebar, home screen, commands, toasts | `store`, TUI API |
+
+## Two hosts
+
+The desktop app runs OpenCode 2.x, the terminal tested here runs 1.19.x, and
+their plugin formats differ. `src/server.ts` exports one object with both
+`server` (1.x) and `setup` (2.x), so a single config entry works for either.
+The desktop panel cannot read files or import code outside `gui/` at runtime,
+so the drawings live there and the pet state comes over RPC.
 
 ## Key decisions
 

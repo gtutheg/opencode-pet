@@ -2,6 +2,7 @@ import { tool, type Plugin, type PluginModule } from "@opencode-ai/plugin"
 import { care, cleanName, reward, tick, type Activity } from "./core/pet.ts"
 import { card } from "./core/view.ts"
 import { load, update } from "./store.ts"
+import { setup } from "./v2.ts"
 
 const server: Plugin = async ({ client }) => {
   /** Sessions that did real work since they were last idle. */
@@ -67,6 +68,7 @@ const server: Plugin = async ({ client }) => {
   }
 }
 
-const plugin: PluginModule = { id: "opencode-pet", server }
+// One module for both hosts: OpenCode 1.x calls `server`, 2.x (the desktop app) calls `setup`.
+const plugin: PluginModule & { setup: typeof setup } = { id: "opencode-pet", server, setup }
 
 export default plugin

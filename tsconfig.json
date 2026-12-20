@@ -11,5 +11,5 @@
     "jsxImportSource": "@opentui/solid",
     "types": ["node"]
   },
-  "include": ["src", "test", "tools"]
+  "include": ["src", "test", "tools", "gui/art"]
 }
