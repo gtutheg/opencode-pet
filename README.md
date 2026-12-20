@@ -3,14 +3,14 @@
 # 🐾 opencode-pet
 
 **An animated coding companion for [OpenCode](https://opencode.ai).**<br>
-It reacts to what the agent is doing, grows as you code, and costs no model tokens to play with.
+It reacts to what the agent is doing and costs no model tokens.
 
 [![CI](https://github.com/gtutheg/opencode-pet/actions/workflows/ci.yml/badge.svg)](https://github.com/gtutheg/opencode-pet/actions/workflows/ci.yml)
 ![OpenCode desktop 2.x](https://img.shields.io/badge/OpenCode%20desktop-2.x-4be38a)
 ![OpenCode terminal 1.19](https://img.shields.io/badge/OpenCode%20terminal-1.19-4ee6ff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b46bff)](LICENSE)
 
-<img src="docs/demo.png" alt="Seven animated characters cycling through their poses" width="760">
+<img src="docs/demo.svg" alt="Seven animated characters cycling through their poses" width="820">
 
 </div>
 
@@ -20,7 +20,6 @@ It reacts to what the agent is doing, grows as you code, and costs no model toke
 - [Characters and poses](#characters-and-poses)
 - [Install](#install)
 - [Usage](#usage)
-- [How it grows](#how-it-grows)
 - [Configuration and privacy](#configuration-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -31,23 +30,22 @@ It reacts to what the agent is doing, grows as you code, and costs no model toke
 - **Five live poses** that follow the session
 - **Tokens per second** under the pet, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
-- **A light game:** XP and food from real work; fullness, energy, happiness and mood over time
 - **Both front ends:** the desktop app and the terminal UI share one pet
-- **No model cost:** buttons and slash commands run locally
+- **No model cost:** the panel and slash commands run locally
 
 ## Characters and poses
 
-One row each: chameleon, octopus, fox, cat, dragon, Hex and anime.
+<div align="center">
+<img src="docs/characters.svg" alt="All seven characters in all five poses" width="820">
+</div>
 
-![All characters in all poses](docs/sprites.png)
-
-| Column | Pose | When |
-| --- | --- | --- |
-| 1 | Watching | nothing is running |
-| 2 | Bug hunting | a tool is running |
-| 3 | Thinking | the model is reasoning or about to answer |
-| 4 | Panic | a session error or retry (not when you press Esc) |
-| 5 | Success | the last running session has finished |
+| Pose | When |
+| --- | --- |
+| Watching | nothing is running |
+| Bug hunting | a tool is running |
+| Thinking | the model is reasoning or about to answer |
+| Panic | a session error or retry (not when you press Esc) |
+| Success | the last running session has finished |
 
 ## Install
 
@@ -81,7 +79,7 @@ Its GUI plugin API is experimental and may change between releases.
 
 ### Terminal UI
 
-Add the same entry to `opencode.json` (XP and agent tools) **and** to `tui.json`
+Add the same entry to `opencode.json` (server part and agent tools) **and** to `tui.json`
 (the pet on screen and the slash commands), then restart OpenCode.
 
 ### Update and uninstall
@@ -94,16 +92,13 @@ config entries; delete the state file to reset the pet.
 ### Desktop app
 
 A small pet sits at the bottom of the sidebar. `/pet` opens the **Pet** panel
-with the current speed, Feed, Play and Nap buttons and the character picker.
+with the current speed and the character picker.
 
 ### Terminal UI
 
 | Command | What it does |
 | --- | --- |
 | `/pet` | Show the pet's status |
-| `/pet-feed` | Feed it (costs 1 food) |
-| `/pet-play` | Play (uses energy, adds happiness) |
-| `/pet-nap` | Nap (restores energy, every 10 minutes) |
 | `/pet-rename` | Give it a name (up to 16 characters) |
 | `/pet-species` | Choose a character |
 
@@ -123,23 +118,6 @@ and `pet_rename` tools. This is a normal model turn.
 | `84 t/s` | finished step, from the provider's token counts |
 | `– t/s` | nothing measured in this session yet |
 
-## How it grows
-
-| Activity | XP | Other |
-| --- | --- | --- |
-| Tool call finished | 1 | |
-| File edited | 2 | |
-| Turn with activity finished | 10 | +1 food (max 20) |
-| Session error | 0 | happiness −5 |
-
-| Level | 1 | 2–4 | 5–9 | 10+ |
-| --- | --- | --- | --- | --- |
-| Stage | hatchling | baby | adult | elder |
-
-Level `L` starts at `25 × L × (L − 1)` XP. Per hour fullness drops 4 and
-happiness 2, while energy recovers 6. At most 24 hours of absence are counted,
-and the pet never dies.
-
 ## Configuration and privacy
 
 The pet is saved in `~/.local/share/opencode-pet/pet.json` (or under
@@ -155,16 +133,16 @@ estimate speed and does not store any conversation content.
 | --- | --- |
 | No pet in the app | the plugin is enabled under Settings > Extensions > Plugins; restart the app |
 | No pet in the terminal | the entry in `tui.json`; do not start with `--pure` |
-| No XP | the entry in `opencode.json`; `npm install` was run |
+| No reaction to tools | the entry in `opencode.json`; `npm install` was run |
 | Terminal sidebar hidden | it needs a wide enough terminal and an open session |
-| `opencode run` gives no turn reward | the one-shot process can exit first; tool XP still counts |
 
 ## Development
 
 ```sh
 npm test            # rules, storage, rendering, the 2.x server
 npm run typecheck
-npm run preview -- preview.png   # render the characters to an image
+npm run gallery     # redraw the README pictures
+npm run preview -- preview.png   # check the terminal drawing
 ```
 
 There is no build step. See [docs/DESIGN.md](docs/DESIGN.md) for the

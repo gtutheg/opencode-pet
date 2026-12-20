@@ -32,7 +32,8 @@
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "preview": "node tools/preview.ts"
+    "preview": "node tools/preview.ts",
+    "gallery": "node tools/gallery.ts"
   },
   "dependencies": {
     "@opencode-ai/plugin": "1.19.4"
