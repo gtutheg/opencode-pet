@@ -3,8 +3,8 @@ import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/p
 import { createSignal, For, Show } from "solid-js"
 import { care, cleanName, levelOf, SPECIES, tick, type Care, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
-import { measure, silent, speedLabel, type SpeedSignal } from "./core/speed.ts"
-import { bar, caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
+import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
+import { caption, FRAMES, sizeFor, sprite, summary, type Size } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
 const REFRESH = 2_000
@@ -30,11 +30,15 @@ const tui: TuiPlugin = async (api) => {
   const [problem, setProblem] = createSignal<string>()
   const [frame, setFrame] = createSignal(0)
   let activity = rest
-  let meter = silent
-  const [speed, setSpeed] = createSignal(speedLabel(silent, 0))
-  const count = (next: SpeedSignal) => {
-    meter = measure(meter, next)
-    setSpeed(speedLabel(meter, Date.now()))
+  let meters: Meters = new Map()
+  const [measured, setMeasured] = createSignal(0)
+  const count = (session: string, next: SpeedSignal) => {
+    meters = measureSession(meters, session, next)
+    setMeasured((n) => n + 1)
+  }
+  const speed = (session: string) => {
+    measured()
+    return sessionLabel(meters, session, Date.now())
   }
   const reasoning = new Set<string>()
   let level: number | undefined
@@ -60,12 +64,12 @@ const tui: TuiPlugin = async (api) => {
   })
   api.event.on("message.part.delta", ({ properties: p }) => {
     signal({ type: "recovered", session: p.sessionID })
-    count({ type: "delta", message: p.messageID, text: p.delta, reasoning: reasoning.has(p.partID), at: Date.now() })
+    count(p.sessionID, { type: "delta", message: p.messageID, text: p.delta, reasoning: reasoning.has(p.partID), at: Date.now() })
   })
   api.event.on("message.updated", ({ properties: { info } }) => {
     if (info.role !== "assistant" || !info.time.completed) return
     const { output, reasoning } = info.tokens
-    count({ type: "done", message: info.id, output, reasoning, at: info.time.completed })
+    count(info.sessionID, { type: "done", message: info.id, output, reasoning, at: info.time.completed })
   })
   api.event.on("message.part.updated", ({ properties: { part } }) => {
     if (part.type === "reasoning") reasoning.add(part.id)
@@ -174,7 +178,7 @@ const tui: TuiPlugin = async (api) => {
     ],
   })
 
-  const Sidebar = (props: { theme: TuiThemeCurrent }) => (
+  const Sidebar = (props: { theme: TuiThemeCurrent; session: string }) => (
     <Show when={pet()}>
       {(current) => (
         <box flexDirection="column">
@@ -184,11 +188,8 @@ const tui: TuiPlugin = async (api) => {
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} />}</Show>
           {/* One line: a short terminal clips whatever follows it. */}
           <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>
-            {speed()} · {caption(current(), pose(), problem())}
+            {speed(props.session)} · {caption(current(), pose(), problem())}
           </text>
-          <text fg={props.theme.textMuted}>Full {bar(current().fullness)}</text>
-          <text fg={props.theme.textMuted}>Nrg  {bar(current().energy)}</text>
-          <text fg={props.theme.textMuted}>Joy  {bar(current().happiness)}</text>
         </box>
       )}
     </Show>
@@ -198,8 +199,8 @@ const tui: TuiPlugin = async (api) => {
     // Built-in sidebar blocks use 100-500, so the pet sits below them.
     order: 600,
     slots: {
-      sidebar_content(ctx) {
-        return <Sidebar theme={ctx.theme.current} />
+      sidebar_content(ctx, slot) {
+        return <Sidebar theme={ctx.theme.current} session={slot.session_id} />
       },
       home_bottom(ctx) {
         return (
@@ -224,7 +225,7 @@ const tui: TuiPlugin = async (api) => {
     setFrame(ticks % FRAMES)
     setPose(poseAt(activity, Date.now()))
     setProblem(problemAt(activity, Date.now()))
-    setSpeed(speedLabel(meter, Date.now()))
+    setMeasured((n) => n + 1)
     if (ticks % Math.round(REFRESH / FRAME) === 0) void refresh()
   }, FRAME)
   api.lifecycle.onDispose(() => clearInterval(timer))

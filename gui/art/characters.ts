@@ -1,4 +1,4 @@
-// The four companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
+// The companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
 import type { Species } from "../../src/core/pet.ts"
 import type { Pose } from "../../src/core/pose.ts"
 import type { Point, Shape } from "./shapes.ts"
@@ -316,7 +316,184 @@ function octopus(s: Scene): Shape[] {
   ]
 }
 
-const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat }
+function dragon(s: Scene): Shape[] {
+  const { t, pose, dx, dy } = s
+  const panic = pose === "error"
+  const skin = "#4a6590"
+  const belly = "#b9efb0"
+  const horn = "#d3dbe8"
+  const membrane = panic ? "#d9605a" : "#2fbfa6"
+  const spike = panic ? "#ff8a5a" : "#4ee6c0"
+  const x = 48 + dx
+  // Wings beat fastest while hunting and celebrating.
+  const flap = wave(t * (pose === "work" || pose === "success" ? 2 : 1)) * (pose === "idle" || pose === "think" ? 4 : 8)
+  const wing = (side: number): Shape[] => {
+    const root: Point = [x + side * 10, 66 + dy]
+    const elbow: Point = [x + side * 27, 38 + dy - flap]
+    const tip: Point = [x + side * 47, 36 + dy - flap * 1.6]
+    return [
+      poly(membrane, [root, elbow, tip, [x + side * 42, 56 + dy - flap], [x + side * 37, 52 + dy - flap * 0.7], [x + side * 31, 66 + dy - flap * 0.5], [x + side * 25, 61 + dy]], true),
+      line(skin, [root, elbow, tip], 2.6, 1.4),
+      line(cyan, [[x + side * 19, 56 + dy], [x + side * 29, 49 + dy - flap], [x + side * 37, 44 + dy - flap]], 0.7),
+    ]
+  }
+  const swing = wave(t, 0.3) * 4
+  const tail: Point[] = [[x + 8, 86], [x + 25, 91], [x + 37, 83], [x + 38 + swing, 70]]
+  const horns = (side: number): Shape[] => [
+    line(horn, [[x + side * 14, 24 + dy], [x + side * 21, 13 + dy], [x + side * 31, 9 + dy]], 4, 1, true),
+    poly(spike, [[x + side * 24, 36 + dy], [x + side * 37, 30 + dy + (panic ? 5 : 0)], [x + side * 27, 46 + dy]], true),
+  ]
+  const breath = Math.max(0, wave(t))
+  return [
+    ...wing(-1),
+    ...wing(1),
+    line(skin, tail, 7, 3, true),
+    poly("#8a9bb8", [[x + 33 + swing, 70], [x + 43 + swing, 70], [x + 43 + swing, 60], [x + 33 + swing, 60]], true),
+    line(panic ? red : green, [[x + 36 + swing, 60], [x + 36 + swing, 55]], 1.2),
+    line(panic ? red : green, [[x + 40 + swing, 60], [x + 40 + swing, 55]], 1.2),
+    oval(x, 75 + dy, 18, 20, skin, true),
+    oval(x, 79 + dy, 10, 15, belly),
+    ...[72, 79, 86].map((y) => line("#7fc98a", [[x - 7, y + dy], [x, y + 2 + dy], [x + 7, y + dy]], 0.7)),
+    ...horns(-1),
+    ...horns(1),
+    poly(spike, [[x - 7, 22 + dy], [x, 6 + dy], [x + 7, 22 + dy]], true),
+    oval(x, 39 + dy, 27, 21, skin, true),
+    oval(x, 52 + dy, 15, 9, "#6d8cb8", true),
+    ...eye(s, x - 12, 37 + dy, 9, "#35b86b", -1),
+    ...eye(s, x + 12, 37 + dy, 9, "#35b86b", 1),
+    oval(x - 5, 49 + dy, 1.3, 1.3, ink),
+    oval(x + 5, 49 + dy, 1.3, 1.3, ink),
+    ...mouth(s, x, 56 + dy),
+    ...(pose === "idle"
+      ? [0, 0.5].map((offset) => {
+          const rise = (t + offset) % 1
+          return oval(x + 17 + rise * 9, 52 - rise * 16, 1 + rise * 2.5, 1 + rise * 2.5, green)
+        })
+      : []),
+    ...(pose === "work"
+      ? [
+          // Code breath: a green flame that reaches for the bug.
+          line(green, [[x + 10, 56 + dy], [x + 14 + breath * 22, 55 + dy - breath * 26]], 1.5, 3 + breath * 4),
+          line("#d8ffb0", [[x + 10, 56 + dy], [x + 12 + breath * 17, 55 + dy - breath * 20]], 0.8, 1 + breath * 2),
+          ...bug(87, 22 + (breath > 0.9 ? wave(t * 6) * 3 : 0), t),
+          ...paws(s, skin, 93),
+        ]
+      : paws(s, skin, 93)),
+  ]
+}
+
+/** A small round-winged bat that keeps Hex company. */
+function bat(x: number, y: number, t: number, eyes: string): Shape[] {
+  const flap = wave(t * 2) * 4
+  const wing = (side: number) =>
+    poly("#6b4a9e", [[x + side * 3, y], [x + side * 13, y - 6 - flap], [x + side * 11, y + 1 - flap / 2], [x + side * 8, y - 1], [x + side * 6, y + 4]], true)
+  return [
+    wing(-1),
+    wing(1),
+    oval(x, y, 5, 5, "#3a2a58", true),
+    oval(x - 2, y - 1, 1.4, 1.4, eyes),
+    oval(x + 2, y - 1, 1.4, 1.4, eyes),
+  ]
+}
+
+function hex(s: Scene): Shape[] {
+  const { t, pose, dx, dy } = s
+  const skin = "#ffe0d0"
+  const hair = "#3b2a55"
+  const shine = "#7a4fa3"
+  const dress = "#453a66"
+  const violet = "#b46bff"
+  const x = 46 + dx
+  const sway = wave(t, 0.2) * (pose === "success" ? 4 : 2)
+  const tail = (side: number): Shape[] => {
+    const lift = pose === "error" ? -10 : pose === "success" ? -4 : 0
+    const points: Point[] = [[x + side * 23, 22 + dy], [x + side * 37, 36 + dy + lift / 2], [x + side * 35 + sway, 56 + dy + lift], [x + side * 41 + sway, 68 + dy + lift * 1.5]]
+    return [line(hair, points, 9, 2, true), line(shine, points.slice(1), 2.5, 0.8)]
+  }
+  const clip = (side: number) =>
+    poly(violet, [[x + side * 17, 16 + dy], [x + side * 34, 6 + dy], [x + side * 30, 15 + dy], [x + side * 33, 20 + dy], [x + side * 25, 20 + dy]], true)
+  const leg = (side: number): Shape[] => [
+    line("#5a4d7d", [[x + side * 7, 82 + dy], [x + side * 8, 91]], 4.5, 4, true),
+    ...(side < 0 ? [83, 87].map((y) => line(white, [[x - 11, y + dy / 2], [x - 4, y + dy / 2]], 1)) : []),
+    line("#3c3358", [[x + side * 8, 92], [x + side * 12, 95]], 4.5, 4.5, true),
+    oval(x + side * 8, 91, 1.2, 1.2, violet),
+  ]
+  const arm = (side: number): Point[] => {
+    if (pose === "error") return [[x + side * 10, 64 + dy], [x + side * 24, 57 + dy], [x + side * 23, 34 + dy]]
+    if (pose === "success" && side === -1) return [[x - 10, 64 + dy], [x - 23, 66 + dy], [x - 27, 52 + dy + wave(t * 2) * 2]]
+    if (pose === "think" && side === 1) return [[x + 10, 64 + dy], [x + 20, 70 + dy], [x + 13, 57 + dy + wave(t)]]
+    if (pose === "work" && side === 1) return [[x + 10, 64 + dy], [x + 20, 67 + dy], [x + 27, 61 + dy + wave(t * 2)]]
+    return [[x + side * 10, 64 + dy], [x + side * 17, 72 + dy], [x + side * 16, 79 + dy]]
+  }
+  const sleeve = (side: number): Shape[] => {
+    const points = arm(side)
+    const hand = points[2]!
+    return [
+      line(skin, points, 3.4, 2.8, true),
+      oval(x + side * 11, 65 + dy, 6, 5, dress, true),
+      oval(hand[0], hand[1], 3.6, 3.6, skin, true),
+    ]
+  }
+  const circle = (): Shape[] => {
+    const turn = t * Math.PI * 0.4
+    const at = (i: number): Point => {
+      const angle = turn + (i * Math.PI * 4) / 5
+      return [14 + Math.cos(angle) * 12, 30 + Math.sin(angle) * 12]
+    }
+    const ring = Array.from({ length: 21 }, (_, i): Point => [14 + Math.cos((i / 20) * Math.PI * 2) * 14, 30 + Math.sin((i / 20) * Math.PI * 2) * 14])
+    return [line(violet, ring, 0.8), line("#d9a6ff", Array.from({ length: 6 }, (_, i) => at(i)), 0.6)]
+  }
+  const bolt = Math.max(0, wave(t))
+  const wand: Shape[] = [
+    line(violet, [[x + 23, 65 + dy], [x + 36, 52 + dy]], 1.6, 1.6, true),
+    oval(x + 37, 50 + dy, 3.5 + bolt, 3.5 + bolt, "#e7b8ff", true),
+    ...(bolt > 0.3 ? [line(cyan, [[x + 39, 47 + dy], [x + 36, 40 + dy], [x + 43, 36 + dy], [84, 30]], 1.2)] : []),
+    ...bug(86, 24 + wave(t * 3) * (bolt > 0.8 ? 3 : 1), t),
+  ]
+  const mug: Shape[] = [
+    poly(white, [[x + 13, 74 + dy], [x + 23, 74 + dy], [x + 22, 85 + dy], [x + 14, 85 + dy]], true),
+    oval(x + 18, 79 + dy, 2.6, 2.4, ink),
+    line(steel, [[x + 17 + wave(t) * 2, 71 + dy], [x + 19 - wave(t) * 2, 66 + dy]], 0.8),
+  ]
+  return [
+    ...(pose === "think" ? circle() : []),
+    oval(x, 36 + dy, 29, 28, hair, true),
+    ...tail(-1),
+    ...tail(1),
+    ...leg(-1),
+    ...leg(1),
+    poly(dress, [[x - 9, 60 + dy], [x + 9, 60 + dy], [x + 12, 70 + dy], [x + 23, 84 + dy], [x - 23, 84 + dy], [x - 12, 70 + dy]], true),
+    line(violet, [[x - 20, 80 + dy], [x - 10, 83 + dy], [x, 80 + dy], [x + 10, 83 + dy], [x + 20, 80 + dy]], 0.9),
+    line(violet, [[x - 4, 64 + dy], [x + 4, 68 + dy], [x - 4, 72 + dy]], 0.8),
+    line(violet, [[x + 4, 64 + dy], [x - 4, 68 + dy], [x + 4, 72 + dy]], 0.8),
+    ...sleeve(-1),
+    oval(x, 40 + dy, 23, 21, skin, true),
+    // Blunt bangs and the locks that frame the face.
+    poly(hair, [[x - 26, 40 + dy], [x - 24, 18 + dy], [x - 10, 8 + dy], [x + 10, 8 + dy], [x + 24, 18 + dy], [x + 26, 40 + dy], [x + 20, 31 + dy], [x + 13, 28 + dy], [x + 7, 32 + dy], [x, 28 + dy], [x - 7, 32 + dy], [x - 13, 28 + dy], [x - 20, 31 + dy]], true),
+    line(shine, [[x - 17, 18 + dy], [x - 5, 12 + dy], [x + 8, 13 + dy]], 1.6, 0.8),
+    line(hair, [[x - 22, 30 + dy], [x - 23, 47 + dy], [x - 19, 57 + dy]], 3.5, 1),
+    line(hair, [[x + 22, 30 + dy], [x + 23, 47 + dy], [x + 19, 57 + dy]], 3.5, 1),
+    clip(-1),
+    clip(1),
+    ...eye(s, x - 10, 40 + dy, 7.5, "#a24dff", -1),
+    ...eye(s, x + 10, 40 + dy, 7.5, "#22c9e0", 1),
+    ...(pose === "success" ? [] : [line(ink, [[x - 17, 31 + dy], [x - 5, 33 + dy]], 1), line(ink, [[x + 17, 31 + dy], [x + 5, 33 + dy]], 1)]),
+    oval(x - 16, 49 + dy, 3.5, 2, pink),
+    oval(x + 16, 49 + dy, 3.5, 2, pink),
+    ...mouth(s, x, 51 + dy),
+    line(ink, [[x - 7, 60 + dy], [x, 61 + dy], [x + 7, 60 + dy]], 1.4),
+    oval(x, 63 + dy, 2, 2.4, violet, true),
+    ...sleeve(1),
+    ...(pose === "idle" ? [...mug, ...bat(85, 26 + wave(t) * 4, t, cyan)] : []),
+    ...(pose === "work" ? wand : []),
+    ...(pose === "error" ? bat(84, 74 + wave(t * 3) * 3, t * 2, gold) : []),
+    ...(pose === "success"
+      ? [line(skin, [[x - 27, 50 + dy], [x - 32, 41 + dy]], 1.6, 1.3, true), line(skin, [[x - 27, 50 + dy], [x - 25, 40 + dy]], 1.6, 1.3, true)]
+      : []),
+  ]
+}
+
+const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex }
 
 export function draw(species: Species, pose: Pose, t: number): Shape[] {
   const s = scene(pose, t)

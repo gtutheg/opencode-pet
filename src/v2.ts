@@ -2,7 +2,7 @@
 import type { Snapshot } from "../gui/snapshot.ts"
 import { care, cleanName, levelOf, reward, SPECIES, stageOf, tick, xpForLevel, type Activity, type Care, type Species } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
-import { measure, silent, speedLabel } from "./core/speed.ts"
+import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
 import { load, update } from "./store.ts"
 
@@ -39,7 +39,7 @@ const EDITS = ["edit", "write", "patch", "apply_patch"]
 
 // The host runs one instance per project in one process, so these are shared.
 let activity = rest
-let meter = silent
+let meters: Meters = new Map()
 const seen = new Set<string>()
 const worked = new Set<string>()
 
@@ -79,7 +79,7 @@ export async function snapshot(): Promise<Snapshot> {
     food: pet.food,
     xp: Math.floor(pet.xp - xpForLevel(level)),
     xpNext: xpForLevel(level + 1) - xpForLevel(level),
-    speed: speedLabel(meter, Date.now()),
+    speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
   }
 }
 
@@ -167,17 +167,23 @@ export async function setup(ctx: Context) {
         event.type === "session.retry.scheduled"
       if (!relevant || !first(event.id)) continue
       if (reasoning !== undefined) {
-        const { assistantMessageID: message, delta: text } = event.data as { assistantMessageID: string; delta: string }
-        meter = measure(meter, { type: "delta", message, text, reasoning, at: event.created })
-        signal({ type: "recovered", session: (event.data as { sessionID: string }).sessionID })
+        const { sessionID, assistantMessageID: message, delta: text } = event.data as {
+          sessionID: string
+          assistantMessageID: string
+          delta: string
+        }
+        meters = measureSession(meters, sessionID, { type: "delta", message, text, reasoning, at: event.created })
+        signal({ type: "recovered", session: sessionID })
         continue
       }
       if (event.type === "session.step.ended") {
-        const { assistantMessageID: message, tokens } = event.data as {
+        const { sessionID, assistantMessageID: message, tokens } = event.data as {
+          sessionID: string
           assistantMessageID: string
           tokens: { output: number; reasoning: number }
         }
-        meter = measure(meter, { type: "done", message, output: tokens.output, reasoning: tokens.reasoning, at: event.created })
+        const { output, reasoning: thought } = tokens
+        meters = measureSession(meters, sessionID, { type: "done", message, output, reasoning: thought, at: event.created })
         continue
       }
       const { sessionID: session, error, at } = event.data as { sessionID: string; error?: { message?: string }; at?: number }

@@ -50,7 +50,7 @@ test("normalize repairs bad data and strips escapes from names", () => {
   const pet = normalize({ name: "\u001b[31mBo", species: "shark", xp: -5, food: 999, energy: "x" }, 0)
   assert.equal(pet.name, "[31mBo")
   assert.equal(pet.species, "cat")
-  assert.equal(normalize({ species: "dragon" }, 0).species, "chameleon")
+  assert.equal(normalize({ species: "robot" }, 0).species, "octopus")
   assert.equal(pet.xp, 0)
   assert.equal(pet.food, 20)
   assert.equal(pet.energy, 80)

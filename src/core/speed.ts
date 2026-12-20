@@ -55,3 +55,12 @@ export function speedLabel(meter: Meter, now: number): string {
   if (live) return `~${Math.round((live.chars / CHARS_PER_TOKEN / (live.last - live.first)) * 1000)} t/s`
   return meter.last === undefined ? "– t/s" : `${Math.round(meter.last)} t/s`
 }
+
+/** One meter per session, so a tab never shows another tab's speed. */
+export type Meters = ReadonlyMap<string, Meter>
+
+export function measureSession(meters: Meters, session: string, signal: SpeedSignal): Meters {
+  return new Map(meters).set(session, measure(meters.get(session) ?? silent, signal))
+}
+
+export const sessionLabel = (meters: Meters, session: string, now: number) => speedLabel(meters.get(session) ?? silent, now)

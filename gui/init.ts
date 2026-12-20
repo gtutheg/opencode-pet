@@ -13,6 +13,7 @@ const POLL = 1000
 export default plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server")
   const Layout = ctx.GetService("Layout")
+  const Sessions = ctx.GetService("Sessions")
   const changed = ctx.CreateSignal()
   let pet: Snapshot | undefined
   let notice = ""
@@ -51,6 +52,8 @@ export default plugin.defineWindow((ctx) => {
   }, FRAME)
   void refresh()
 
+  const speedOf = (current: Snapshot, session: string | undefined) => (session && current.speeds[session]) || "– t/s"
+
   const portrait = (current: Snapshot, size: number) =>
     ui.canvas({
       w: size,
@@ -60,12 +63,6 @@ export default plugin.defineWindow((ctx) => {
       shapes: operations(draw(current.species, current.pose, (Date.now() % LOOP) / LOOP), (hex) => ui.hex(hex)),
     })
 
-  const bar = (label: string, value: number, tone: "success" | "accent" | "warning") =>
-    ui.row({ gap: 8, align: "center", w: "full" }, [
-      ui.text(label, { size: 12, color: "text-weak", w: 72 }),
-      ui.progressBar({ value, max: 100, tone, height: 6, grow: 1 }),
-    ])
-
   const button = (view: any, text: string, action: string) =>
     ui.button({ text, size: "small", onPress: view.Handler(() => void act("care", { action })) })
 
@@ -73,23 +70,20 @@ export default plugin.defineWindow((ctx) => {
     id: "main",
     title: "Pet",
     description: "Your coding companion",
-    render: (view) => {
+    render: (view, props) => {
       lastRender = Date.now()
-      return view.Memo("pet", `${changed.Version()}`, () => {
+      return view.Memo("pet", `${props.sessionId}:${changed.Version()}`, () => {
         if (!pet) return ui.col({ w: "full", pad: 16 }, [ui.text(notice || "Waking up…", { color: "text-weak" })])
         return ui.col({ w: "full", pad: 16, gap: 10, align: "center" }, [
           ui.text(`${pet.name} · Lv ${pet.level} ${pet.stage}`, { weight: "semibold" }),
           portrait(pet, 260),
           ui.text(pet.caption, { color: pet.pose === "error" ? "status-danger" : "text-weak" }),
-          ui.text(pet.speed, { size: 16, weight: "semibold" }),
-          bar("Fullness", pet.fullness, "success"),
-          bar("Energy", pet.energy, "accent"),
-          bar("Happiness", pet.happiness, "warning"),
+          ui.text(speedOf(pet, props.sessionId), { size: 16, weight: "semibold" }),
           ui.text(`Food ${pet.food} · XP ${pet.xp}/${pet.xpNext}`, { size: 12, color: "text-weak" }),
           ui.row({ gap: 8 }, [button(view, "Feed", "feed"), button(view, "Play", "play"), button(view, "Nap", "nap")]),
           ui.segmented({
             value: pet.species,
-            items: ["chameleon", "octopus", "fox", "cat"].map((id) => ({ id, value: id, label: id })),
+            items: ["chameleon", "octopus", "fox", "cat", "dragon", "hex"].map((id) => ({ id, value: id, label: id })),
             onChange: view.Handler((event: { value?: string }) => void act("species", { species: event.value })),
           }),
           ui.text(notice, { size: 12, color: "text-weak" }),
@@ -103,8 +97,9 @@ export default plugin.defineWindow((ctx) => {
     at: "sidebar.footer",
     render: (view) => {
       lastRender = Date.now()
-      return view.Memo("mini", `${changed.Version()}`, () =>
-        pet ? ui.col({ align: "center", pad: 8, gap: 4 }, [portrait(pet, 120), ui.text(pet.caption, { size: 12, color: pet.pose === "error" ? "status-danger" : "text-weak" }), ui.text(pet.speed, { size: 12, weight: "semibold" })]) : null,
+      const session = Sessions.Routed()?.id
+      return view.Memo("mini", `${session}:${changed.Version()}`, () =>
+        pet ? ui.col({ align: "center", pad: 8, gap: 4 }, [portrait(pet, 120), ui.text(pet.caption, { size: 12, color: pet.pose === "error" ? "status-danger" : "text-weak" }), ui.text(speedOf(pet, session), { size: 12, weight: "semibold" })]) : null,
       )
     },
   })

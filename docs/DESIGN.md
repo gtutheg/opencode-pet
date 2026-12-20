@@ -34,7 +34,7 @@ entrypoints.
 | `src/core/pose.ts` | Turn session events into a pose | nothing |
 | `src/core/view.ts` | Animation frames, captions, bars, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
-| `gui/art/characters.ts` | The four characters, per pose and time | `shapes.ts` |
+| `gui/art/characters.ts` | The characters, per pose and time | `shapes.ts` |
 | `gui/init.ts` | Desktop panel and sidebar pet | `art`, server RPC |
 | `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |

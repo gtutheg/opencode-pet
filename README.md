@@ -7,9 +7,9 @@ terminal UI. It grows as you code and costs **no model tokens** to play with.
 
 ## Features
 
-- Four characters: chameleon, octopus, fox and cat, animated in colour
+- Six characters: chameleon, octopus, fox, cat, dragon and Hex, animated in colour
 - Five live poses that follow what OpenCode is doing
-- A tokens-per-second counter under the pet (`~` marks a live estimate; the
+- A tokens-per-second counter under the pet, per session (`~` marks a live estimate; the
   plain number uses the token count the provider reports)
 - XP and food earned from real activity: tool calls, file edits, finished turns
 - Fullness, energy, happiness and mood that change over time
@@ -79,9 +79,7 @@ The desktop GUI plugin API is experimental and may change between releases.
 | `/pet-play` | Play (uses energy, adds happiness) |
 | `/pet-nap` | Nap (restores energy, every 10 minutes) |
 | `/pet-rename` | Give it a name (up to 16 characters) |
-| `/pet-species` | Choose chameleon, octopus, fox or cat |
-
-The sidebar shows **Full** (fullness), **Nrg** (energy) and **Joy** (happiness).
+| `/pet-species` | Choose chameleon, octopus, fox, cat, dragon or hex |
 
 You can also ask the agent ("how is my pet?"). It uses the `pet_status`,
 `pet_care` and `pet_rename` tools; this is a normal model turn.

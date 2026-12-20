@@ -27,9 +27,9 @@ test("the 2.x server rewards work and follows the session", async () => {
   let methods: any
   const queue = [
     { id: "1", type: "session.execution.started", data: { sessionID: "s" } },
-    { id: "d1", type: "session.text.delta", created: 1000, data: { assistantMessageID: "m", delta: "Hello" } },
-    { id: "d2", type: "session.text.delta", created: 3000, data: { assistantMessageID: "m", delta: " world" } },
-    { id: "e", type: "session.step.ended", created: 3000, data: { assistantMessageID: "m", tokens: { output: 80, reasoning: 30 } } },
+    { id: "d1", type: "session.text.delta", created: 1000, data: { sessionID: "s", assistantMessageID: "m", delta: "Hello" } },
+    { id: "d2", type: "session.text.delta", created: 3000, data: { sessionID: "s", assistantMessageID: "m", delta: " world" } },
+    { id: "e", type: "session.step.ended", created: 3000, data: { sessionID: "s", assistantMessageID: "m", tokens: { output: 80, reasoning: 30 } } },
     { id: "2", type: "session.execution.succeeded", data: { sessionID: "s" } },
     { id: "2", type: "session.execution.succeeded", data: { sessionID: "s" } },
   ]
@@ -58,5 +58,5 @@ test("the 2.x server rewards work and follows the session", async () => {
   assert.equal(state.xp, 13)
   assert.equal(state.food, 4)
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.
-  assert.equal(state.speed, "40 t/s")
+  assert.deepEqual(state.speeds, { s: "40 t/s" })
 })

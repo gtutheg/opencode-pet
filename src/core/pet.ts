@@ -1,6 +1,6 @@
 // Pure game rules: no I/O, no clocks. Every function takes `now` (ms epoch).
 
-export const SPECIES = ["chameleon", "octopus", "fox", "cat"] as const
+export const SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex"] as const
 export type Species = (typeof SPECIES)[number]
 export type Stage = "hatchling" | "baby" | "adult" | "elder"
 export type Mood = "happy" | "content" | "hungry" | "tired" | "sad"
@@ -29,7 +29,7 @@ const OFFLINE_CAP = 24 * HOUR
 const DRIFT = { fullness: -4, happiness: -2, energy: 6 }
 
 /** Species names saved by 0.1. */
-const RENAMED: Record<string, Species> = { dragon: "chameleon", robot: "octopus" }
+const RENAMED: Record<string, Species> = { robot: "octopus" }
 
 const clamp = (value: number, max = 100) => Math.min(max, Math.max(0, value))
 
