@@ -40,6 +40,8 @@ test("the pet can be carried, then returns by parachute or ladder", async (t) =>
   const render = () => slots["window.overlay"]!(view, { width: 1000, height: 700 })
   const node = (key: string) => render().children.find((child: any) => child.key === key)
   const home = node("pet").pin
+  // Nothing is written under the floating pet.
+  assert.deepEqual(render().children.map((child: any) => child.kind), ["canvas"])
 
   /** Presses the middle of the picture, then moves it by (dx, dy) and lets go. */
   const drag = (dx: number, dy: number) => {
@@ -64,6 +66,9 @@ test("the pet can be carried, then returns by parachute or ladder", async (t) =>
   drag(300, 80)
   t.mock.timers.tick(200)
   assert.ok(node("ladder"), "a ladder from below")
+  t.mock.timers.tick(2_800)
+  assert.ok(node("chute"), "then down from the middle by parachute")
+  assert.equal(node("ladder"), undefined)
   t.mock.timers.tick(20_000)
   assert.deepEqual(node("pet").pin, home)
   assert.equal(node("ladder"), undefined)

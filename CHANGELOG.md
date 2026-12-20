@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.8.1 - 2026-12-20
+
+### Changed
+- The speed is back at the bottom of the sidebar, and no status text is written under the pet
+  (errors and rate limits still are).
+- Dropped low, the pet climbs to the middle of the window and parachutes home.
+
 ## 0.8.0 - 2026-12-20
 
 ### Added

@@ -1,7 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
-import { ACTIVITY_LABEL, activityAt, type Activity } from "../gui/art/idle.ts"
+import { activityAt, type Activity } from "../gui/art/idle.ts"
 import { cleanName, SPECIES, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
@@ -32,10 +32,8 @@ const tui: TuiPlugin = async (api) => {
   const [frame, setFrame] = createSignal(0)
   const [activityNow, setActivityNow] = createSignal(activityAt(Date.now()))
   const doing = () => (pose() === "idle" ? activityNow() : undefined)
-  const words = () => {
-    const current = doing()
-    return current ? ACTIVITY_LABEL[current] : caption(pose(), problem())
-  }
+  /** Only trouble is put into words; everything else the picture already shows. */
+  const trouble = () => (pose() === "error" ? caption(pose(), problem()) : undefined)
   let activity = rest
   let meters: Meters = new Map()
   const [measured, setMeasured] = createSignal(0)
@@ -174,7 +172,8 @@ const tui: TuiPlugin = async (api) => {
           <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} activity={doing()} />}</Show>
           {/* One line: a short terminal clips whatever follows it. */}
           <text fg={pose() === "error" ? props.theme.error : props.theme.accent}>
-            {speed(props.session)} · {words()}
+            {speed(props.session)}
+            <Show when={trouble()}>{(text) => ` · ${text()}`}</Show>
           </text>
         </box>
       )}
@@ -195,7 +194,7 @@ const tui: TuiPlugin = async (api) => {
               <box alignItems="center" paddingTop={1} flexShrink={0}>
                 <Show when={size()}>{(fit) => <Portrait pet={current()} pose={pose()} frame={frame()} size={fit()} activity={doing()} />}</Show>
                 <text fg={ctx.theme.current.textMuted}>
-                  {current().name} · {words()} · /pet
+                  {current().name} · <Show when={trouble()}>{(text) => `${text()} · `}</Show>/pet
                 </text>
               </box>
             )}

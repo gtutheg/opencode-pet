@@ -4,16 +4,15 @@ import ui from "@opencode/ui"
 import { operations } from "./art/canvas.ts"
 import { draw } from "./art/characters.ts"
 import { follow, ladder, parachute, plan, type Spot, type Trip } from "./art/flight.ts"
-import { ACTIVITY_LABEL, activityAt } from "./art/idle.ts"
+import { activityAt } from "./art/idle.ts"
 import type { Snapshot } from "./snapshot.ts"
 
 const RPC = "opencode-pet"
 const LOOP = 1800
 const FRAME = 40
-/** The floating pet: picture size, the box around it, and its distance from the corner. */
+/** The floating pet: its size and its distance from the corner. */
 const PET = 120
-const BOX = 180
-const HOME_LEFT = 12
+const HOME_LEFT = 42
 const HOME_BOTTOM = 110
 const POLL = 1000
 
@@ -34,6 +33,7 @@ export default plugin.defineWindow((ctx) => {
   /** Position as last drawn; pointer coordinates are relative to it. */
   let drawn: Spot = { x: 0, y: 0 }
   let home: Spot = { x: 0, y: 0 }
+  let middle: Spot = { x: 0, y: 0 }
 
   async function call(method: string, input: object = {}) {
     const response = await Server.RpcAsync(RPC, method, input)
@@ -73,10 +73,9 @@ export default plugin.defineWindow((ctx) => {
 
   const paint = (shapes: Parameters<typeof operations>[0]) => operations(shapes, (hex) => ui.hex(hex))
   const doing = (current: Snapshot) => (current.pose === "idle" ? activityAt(Date.now()) : undefined)
-  const words = (current: Snapshot) => {
-    const activity = doing(current)
-    return activity ? ACTIVITY_LABEL[activity] : current.caption
-  }
+  /** Only trouble is put into words; everything else the picture already shows. */
+  const trouble = (current: Snapshot, size: number) =>
+    current.pose === "error" ? [ui.text(current.caption, { size, color: "status-danger" })] : []
   const picture = (current: Snapshot) =>
     paint(draw(current.species, current.pose, (Date.now() % LOOP) / LOOP, doing(current)))
 
@@ -85,7 +84,7 @@ export default plugin.defineWindow((ctx) => {
       w: size,
       h: size,
       viewBox: [100, 100],
-      label: `${current.name}, ${words(current)}`,
+      label: `${current.name}, ${current.caption}`,
       shapes: picture(current),
     })
 
@@ -110,13 +109,14 @@ export default plugin.defineWindow((ctx) => {
   function release() {
     if (!grip || !away) return
     grip = undefined
-    trip = plan(away, home, Date.now())
+    trip = plan(away, home, middle, Date.now())
     changed.Fire()
   }
 
   /** The pet floating over the window, with whatever is bringing it home. */
   function floating(view: any, current: Snapshot, width: number, height: number) {
     home = { x: HOME_LEFT, y: Math.max(0, height - HOME_BOTTOM - PET) }
+    middle = { x: (width - PET) / 2, y: (height - PET) / 2 }
     const step = trip ? follow(trip, Date.now()) : undefined
     if (step?.done) {
       trip = undefined
@@ -124,46 +124,45 @@ export default plugin.defineWindow((ctx) => {
     } else if (step) away = { x: step.x, y: step.y }
     const spot = away ?? home
     drawn = spot
-    const inset = (BOX - PET) / 2
-    const session = Sessions.Routed()?.id
     const extras = []
-    if (trip?.way === "ladder" && step && step.ladder > 0) {
-      const tall = trip.from.y - trip.home.y + PET
+    if (trip && step?.way === "ladder" && step.ladder > 0) {
+      // The ladder runs between the pet's feet at both ends, in a canvas just around it.
+      const feet = (at: Spot) => ({ x: at.x + PET / 2, y: at.y + PET })
+      const [foot, top] = [feet(trip.from), feet(trip.middle)]
+      const corner = { x: Math.min(foot.x, top.x) - 24, y: Math.min(foot.y, top.y) - 24 }
+      const [w, h] = [Math.abs(top.x - foot.x) + 48, Math.abs(top.y - foot.y) + 48]
+      const local = (at: Spot) => ({ x: at.x - corner.x, y: at.y - corner.y })
       extras.push(
         ui.canvas({
           key: "ladder",
-          pin: { left: trip.from.x + BOX / 2 - 20, top: trip.home.y },
-          w: 40,
-          h: tall,
-          viewBox: [40, tall],
-          shapes: paint(ladder(tall, step.ladder)),
+          pin: { left: corner.x, top: corner.y },
+          w,
+          h,
+          viewBox: [w, h],
+          shapes: paint(ladder(local(foot), local(top), step.ladder)),
         }),
       )
     }
     if (step?.way === "parachute") {
       extras.push(
-        ui.canvas({ key: "chute", pin: { left: spot.x + inset + 5, top: spot.y - 90 }, w: 110, h: 110, viewBox: [100, 100], shapes: paint(parachute()) }),
+        ui.canvas({ key: "chute", pin: { left: spot.x + 5, top: spot.y - 90 }, w: 110, h: 110, viewBox: [100, 100], shapes: paint(parachute()) }),
       )
     }
     return ui.box({ w: width, h: height }, [
       ...extras,
       ui.canvas({
         key: "pet",
-        pin: { left: spot.x + inset, top: spot.y },
+        pin: { left: spot.x, top: spot.y },
         w: PET,
         h: PET,
         viewBox: [100, 100],
         cursor: grip ? "grabbing" : "grab",
-        label: `${current.name}, ${words(current)}`,
+        label: `${current.name}, ${current.caption}`,
         shapes: picture(current),
         onPointerDown: view.Handler(grab),
-        onPointerMove: view.Handler((event: { x?: number; y?: number }) => carry(event, { x: width - BOX, y: height - PET })),
+        onPointerMove: view.Handler((event: { x?: number; y?: number }) => carry(event, { x: width - PET, y: height - PET })),
         onPointerUp: view.Handler(release),
       }),
-      ui.col({ key: "words", pin: { left: spot.x, top: spot.y + PET }, w: BOX, align: "center", gap: 2 }, [
-        ui.text(words(current), { size: 12, color: current.pose === "error" ? "status-danger" : "text-weak" }),
-        ui.text(speedOf(current, session), { size: 12, weight: "semibold" }),
-      ]),
     ])
   }
 
@@ -178,7 +177,7 @@ export default plugin.defineWindow((ctx) => {
         return ui.col({ w: "full", pad: 16, gap: 10, align: "center" }, [
           ui.text(pet.name, { weight: "semibold" }),
           portrait(pet, 260),
-          ui.text(words(pet), { color: pet.pose === "error" ? "status-danger" : "text-weak" }),
+          ...trouble(pet, 14),
           ui.text(speedOf(pet, props.sessionId), { size: 16, weight: "semibold" }),
           ui.segmented({
             value: pet.species,
@@ -191,11 +190,24 @@ export default plugin.defineWindow((ctx) => {
     },
   })
 
-  // Keeps room in the sidebar for the pet, which is drawn on the overlay above it.
+  // Keeps room in the sidebar for the pet, which is drawn on the overlay above it,
+  // and shows the speed under it.
   ctx.AddSlot({
     id: "room",
     at: "sidebar.footer",
-    render: () => ui.box({ h: PET + 40 }, []),
+    render: (view) => {
+      lastRender = Date.now()
+      const session = Sessions.Routed()?.id
+      return view.Memo("room", `${session}:${changed.Version()}`, () =>
+        pet
+          ? ui.col({ align: "center", pad: 8, gap: 4 }, [
+              ui.box({ h: PET }, []),
+              ...trouble(pet, 12),
+              ui.text(speedOf(pet, session), { size: 12, weight: "semibold" }),
+            ])
+          : null,
+      )
+    },
   })
 
   ctx.AddSlot({

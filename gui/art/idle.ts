@@ -4,19 +4,6 @@ import type { Point, Shape } from "./shapes.ts"
 export const ACTIVITIES = ["read", "drink", "eat", "skate", "nap", "music", "water", "bubbles", "yoyo", "chair"] as const
 export type Activity = (typeof ACTIVITIES)[number]
 
-export const ACTIVITY_LABEL: Record<Activity, string> = {
-  read: "reading a book",
-  drink: "having some water",
-  eat: "snacking",
-  skate: "roller skating",
-  nap: "napping",
-  music: "listening to music",
-  water: "watering a plant",
-  bubbles: "blowing bubbles",
-  yoyo: "playing yo-yo",
-  chair: "taking a seat",
-}
-
 const SLOT = 30_000
 /** Each slot starts with a while of just watching. */
 const PAUSE = 8_000

@@ -98,13 +98,16 @@ test("idle activities change over time and only show while idle", () => {
 })
 
 test("the way home depends on where the pet was let go", () => {
-  const home = { x: 10, y: 500 }
-  assert.equal(plan({ x: 300, y: 100 }, home, 0).way, "parachute")
-  assert.equal(plan({ x: 300, y: 600 }, home, 0).way, "ladder")
-  assert.equal(plan({ x: 300, y: 510 }, home, 0).way, "walk")
-  const climb = plan({ x: 300, y: 600 }, home, 0)
-  assert.equal(follow(climb, 100).y, 600)
-  assert.ok(follow(climb, 100).ladder < 1)
-  assert.ok(follow(climb, 1500).y < 600)
-  assert.deepEqual(follow(climb, 60_000), { ...home, way: "walk", ladder: 0, done: true })
+  const [home, middle] = [{ x: 10, y: 500 }, { x: 450, y: 300 }]
+  const way = (y: number) => plan({ x: 300, y }, home, middle, 0).way
+  assert.deepEqual([way(100), way(600), way(510)], ["parachute", "ladder", "walk"])
+
+  const trip = plan({ x: 300, y: 600 }, home, middle, 0)
+  assert.equal(follow(trip, 100).y, 600)
+  assert.ok(follow(trip, 100).ladder < 1)
+  const steps = Array.from({ length: 300 }, (_, i) => follow(trip, i * 50))
+  // Up the ladder to the middle, then down by parachute.
+  const jump = steps.findIndex((step) => step.way === "parachute")
+  assert.ok(Math.abs(steps[jump - 1]!.x - middle.x) < 10 && Math.abs(steps[jump - 1]!.y - middle.y) < 10)
+  assert.deepEqual(steps.at(-1), { ...home, way: "walk", ladder: 0, done: true })
 })
