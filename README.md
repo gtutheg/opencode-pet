@@ -32,6 +32,7 @@ It reacts to what the agent is doing and costs no model tokens.
 - **Music:** when something plays on your computer (Windows, desktop app), it puts on headphones and shows the song
 - **Drag it around** (desktop app): it struggles while held, then parachutes home; dropped low,
   it first climbs a ladder to the middle of the window
+- **Its own window** (Windows): `/pet-overlay` puts the pet on top of every program
 - **Move it for good:** Alt + drag places the pet and the speed label wherever you like
 - **Tokens per second**, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
@@ -101,11 +102,23 @@ speed under it.
 | Alt + drag the pet | it stays where you put it, also after a restart |
 | Alt + drag the speed label | the label moves there for good |
 | `/pet` | opens the **Pet** panel with the speed and the character picker |
+| `/pet-overlay` | moves the pet out into its own window, or back into the app |
 | `/pet-speed` | hides or shows the speed label |
 | `/pet-song` | hides or shows the song title (the headphones stay) |
 
 While something plays on the computer (Windows), the pet wears headphones when
 idle, and the song's title and artist appear above the speed.
+
+### Own window
+
+`/pet-overlay` (desktop app, Windows) switches between the two modes, and the
+choice is remembered. In window mode the pet stays on top of the browser, chat
+apps and games, with the same dragging, parachute, ladder, music and speed. The
+speed is that of the session that was active last.
+
+- It is a window of this plugin, not part of Discord's overlay.
+- Games in **exclusive** full screen cover it; use borderless or windowed mode.
+- It runs while OpenCode runs.
 
 ### Terminal UI
 

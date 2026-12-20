@@ -5,6 +5,7 @@ import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/po
 import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
 import { playing, stopMusic } from "./music.ts"
+import { startOverlay } from "./overlay.ts"
 import { load, update } from "./store.ts"
 
 // The slice of the 2.x plugin context used here. Declared locally because
@@ -39,6 +40,31 @@ const DELTAS: Record<string, boolean> = {
 let activity = rest
 let meters: Meters = new Map()
 const seen = new Set<string>()
+/** The session whose speed was measured last, for the window that follows no tab. */
+let latest = ""
+/** One window for all instances; closed when the last of them goes. */
+let overlay: (() => void) | undefined
+let instances = 0
+
+function openOverlay() {
+  return startOverlay({
+    async view() {
+      const pet = await load()
+      if (!pet.overlay) return undefined
+      const state = await snapshot()
+      return {
+        ...state,
+        speed: state.speeds[latest] ?? "– t/s",
+        windowPlace: pet.windowPlace,
+        windowSpeedPlace: pet.windowSpeedPlace,
+      }
+    },
+    save(target, place) {
+      const key = target === "pet" ? "windowPlace" : "windowSpeedPlace"
+      void update((pet) => ({ pet: { ...pet, [key]: place } })).catch(() => {})
+    },
+  })
+}
 
 const signal = (next: Signal) => (activity = step(activity, next, Date.now()))
 
@@ -63,6 +89,7 @@ export async function snapshot(listen: () => Snapshot["song"] = playing): Promis
     ...(song && { song }),
     ...(pet.hideSong && { hideSong: true }),
     ...(pet.hideSpeed && { hideSpeed: true }),
+    ...(pet.overlay && { overlay: true }),
     pose,
     caption: caption(pose, problemAt(activity, Date.now())),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),
@@ -80,8 +107,10 @@ async function move(target: "pet" | "speed", spot: unknown) {
   return { ok: Boolean(place), message: "" }
 }
 
-async function toggle(what: "song" | "speed") {
-  const key = what === "song" ? "hideSong" : "hideSpeed"
+type Toggle = "song" | "speed" | "overlay"
+
+async function toggle(what: Toggle) {
+  const key = ({ song: "hideSong", speed: "hideSpeed", overlay: "overlay" } as const)[what]
   await update((pet) => ({ pet: { ...pet, [key]: !pet[key] } }))
   return { ok: true, message: "" }
 }
@@ -100,7 +129,7 @@ export async function setup(ctx: Context) {
       methods: {
         state: { input: object(), output: { type: "object" } },
         species: { input: object({ species: { enum: [...SPECIES] } }), output: { type: "object" } },
-        toggle: { input: object({ what: { enum: ["song", "speed"] } }), output: { type: "object" } },
+        toggle: { input: object({ what: { enum: ["song", "speed", "overlay"] } }), output: { type: "object" } },
         place: {
           input: object({ target: { enum: ["pet", "speed"] }, x: { type: "number" }, bottom: { type: "number" } }),
           output: { type: "object" },
@@ -111,7 +140,7 @@ export async function setup(ctx: Context) {
     {
       state: async () => ({ ...(await snapshot()) }),
       species: async (input) => choose((input as { species: Species }).species),
-      toggle: async (input) => toggle((input as { what: "song" | "speed" }).what),
+      toggle: async (input) => toggle((input as { what: Toggle }).what),
       place: async (input) => move((input as { target: "pet" | "speed" }).target, input),
     },
   )
@@ -141,6 +170,9 @@ export async function setup(ctx: Context) {
     signal({ type: "tool", session: event.sessionID })
   })
 
+  overlay ??= openOverlay()
+  instances++
+
   const abort = new AbortController()
   const listen = async () => {
     for await (const event of ctx.event.subscribe({ signal: abort.signal })) {
@@ -158,6 +190,7 @@ export async function setup(ctx: Context) {
           assistantMessageID: string
           delta: string
         }
+        latest = sessionID
         meters = measureSession(meters, sessionID, { type: "delta", message, text, reasoning, at: event.created })
         signal({ type: "recovered", session: sessionID })
         continue
@@ -169,6 +202,7 @@ export async function setup(ctx: Context) {
           tokens: { output: number; reasoning: number }
         }
         const { output, reasoning: thought } = tokens
+        latest = sessionID
         meters = measureSession(meters, sessionID, { type: "done", message, output, reasoning: thought, at: event.created })
         continue
       }
@@ -190,5 +224,8 @@ export async function setup(ctx: Context) {
   return () => {
     abort.abort()
     stopMusic()
+    if (--instances > 0) return
+    overlay?.()
+    overlay = undefined
   }
 }

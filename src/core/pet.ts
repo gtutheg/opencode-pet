@@ -13,6 +13,11 @@ export interface Pet {
   /** Labels switched off by command. */
   hideSong?: boolean
   hideSpeed?: boolean
+  /** Shown in its own window on top of everything instead of inside the app. */
+  overlay?: boolean
+  /** Places in that window mode, measured over all monitors. */
+  windowPlace?: Place
+  windowSpeedPlace?: Place
 }
 
 /** Measured from the left and bottom edges, so it holds when the window resizes. */
@@ -36,6 +41,7 @@ export function normalize(input: unknown): Pet {
   if (typeof input !== "object" || input === null) return base
   const raw = input as Record<string, unknown>
   const [place, speedPlace] = [cleanPlace(raw.place), cleanPlace(raw.speedPlace)]
+  const [windowPlace, windowSpeedPlace] = [cleanPlace(raw.windowPlace), cleanPlace(raw.windowSpeedPlace)]
   return {
     version: 1,
     name: cleanName(raw.name) ?? base.name,
@@ -44,6 +50,9 @@ export function normalize(input: unknown): Pet {
     ...(speedPlace && { speedPlace }),
     ...(raw.hideSong === true && { hideSong: true }),
     ...(raw.hideSpeed === true && { hideSpeed: true }),
+    ...(raw.overlay === true && { overlay: true }),
+    ...(windowPlace && { windowPlace }),
+    ...(windowSpeedPlace && { windowSpeedPlace }),
   }
 }
 

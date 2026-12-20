@@ -154,6 +154,8 @@ export default plugin.defineWindow((ctx) => {
 
   /** The pet floating over the window, with its speed label and whatever brings it home. */
   function floating(view: any, current: Snapshot, width: number, height: number) {
+    // It is out in its own window.
+    if (current.overlay) return null
     const usual = { x: HOME_LEFT, y: Math.max(0, height - HOME_BOTTOM - PET) }
     home = current.place ? at(current.place, width, height, PET, PET) : usual
     // Above home, so the last leg is always downwards.
@@ -278,7 +280,7 @@ export default plugin.defineWindow((ctx) => {
     render: (view) =>
       view.Memo("room", `${changed.Version()}`, () =>
         pet
-          ? pet.place ? null : ui.box({ h: PET + LABEL.h }, [])
+          ? pet.place || pet.overlay ? null : ui.box({ h: PET + LABEL.h }, [])
           : notice ? ui.text(`Pet: ${notice}`, { size: 11, color: "text-weak" }) : null,
       ),
   })
@@ -300,6 +302,13 @@ export default plugin.defineWindow((ctx) => {
     title: "Pet: show panel",
     slash: { name: "pet" },
     run: () => Layout.TogglePanel("main"),
+  })
+
+  ctx.AddCommand({
+    id: "overlay",
+    title: "Pet: in its own window or inside the app",
+    slash: { name: "pet-overlay" },
+    run: () => void call("toggle", { what: "overlay" }),
   })
 
   for (const [what, name] of [["song", "pet-song"], ["speed", "pet-speed"]] as const) {

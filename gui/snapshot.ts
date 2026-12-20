@@ -11,6 +11,8 @@ export interface Snapshot {
   speedPlace?: { x: number; bottom: number }
   hideSong?: boolean
   hideSpeed?: boolean
+  /** The pet is in its own window, so the app shows none. */
+  overlay?: boolean
   /** What the computer is playing right now. */
   song?: { title: string; artist: string }
   /** Ready-made label such as "42 t/s", by session id. */

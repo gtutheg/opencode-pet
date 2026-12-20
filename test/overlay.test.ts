@@ -1,0 +1,66 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { createStage, LABEL, PET, type View } from "../src/overlay-stage.ts"
+import { script } from "../src/overlay.ts"
+
+const screen = { all: { x: 0, y: 0, w: 3840, h: 1080 }, work: { x: 0, y: 0, w: 1920, h: 1040 } }
+const view: View = { name: "Pixel", species: "cat", pose: "idle", caption: "watching", speeds: {}, speed: "84 t/s" }
+
+function setup() {
+  const saved: [string, object][] = []
+  const stage = createStage((target, place) => saved.push([target, place]))
+  stage.resize(screen)
+  const home = stage.frame(view, 0)!.pet
+  const drag = (target: "pet" | "speed", x: number, y: number, alt: boolean, at = 0) => {
+    stage.pointer({ type: "down", target, x: 0, y: 0, alt }, at)
+    stage.pointer({ type: "move", x, y }, at)
+    stage.pointer({ type: "up" }, at)
+  }
+  return { stage, saved, home, drag }
+}
+
+test("the window pet comes home by parachute or ladder", () => {
+  const { stage, home, drag, saved } = setup()
+  assert.deepEqual([home.w, home.h], [PET, PET])
+
+  drag("pet", 500, -600, false)
+  const falling = stage.frame(view, 100)!.pet
+  assert.ok(falling.h > PET, "room for the parachute")
+  assert.deepEqual(stage.frame(view, 60_000)!.pet, { ...stage.frame(view, 60_000)!.pet, x: home.x, y: home.y, w: PET })
+
+  drag("pet", 500, 100, false, 60_000)
+  assert.ok(stage.frame(view, 61_000)!.pet.h > 300, "room for the ladder")
+  assert.equal(saved.length, 0)
+})
+
+test("Alt + drag moves the window pet and its label for good", () => {
+  const { stage, saved, home, drag } = setup()
+  drag("speed", 100, -100, false)
+  assert.equal(saved.length, 0, "the label needs Alt")
+
+  drag("pet", 2000, -100, true)
+  // Kept before the file reports it back, on the second monitor too.
+  const moved = stage.frame(view, 10)!.pet
+  assert.deepEqual([moved.x, moved.y, moved.h], [home.x + 2000, home.y - 100, PET])
+  assert.deepEqual(saved[0], ["pet", { x: moved.x, bottom: 1080 - moved.y - PET }])
+
+  drag("pet", 9000, 9000, true)
+  const corner = stage.frame(view, 20)!.pet
+  assert.deepEqual([corner.x, corner.y], [3840 - PET, 1080 - PET])
+
+  const before = stage.frame(view, 30)!.label!
+  drag("speed", -300, -200, true)
+  const after = stage.frame(view, 40)!.label!
+  assert.deepEqual([after.x, after.y, after.w], [before.x - 300, before.y - 200, LABEL.w])
+})
+
+test("text in the window is data, never markup", () => {
+  const { stage } = setup()
+  const label = stage.frame({ ...view, song: { title: "{x:Static a}'<Button/>", artist: "" } }, 0)!.label!
+  assert.ok(label.xaml.includes("Text='{}♪ {x:Static a}&#39;&#60;Button/&#62;'"))
+  assert.equal(stage.frame({ ...view, hideSpeed: true }, 0)!.label, null)
+})
+
+test("the window script can travel as one argument", () => {
+  assert.ok(!script.includes('"'))
+})

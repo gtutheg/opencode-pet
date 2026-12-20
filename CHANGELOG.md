@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.11.0 - 2026-12-20
+
+### Added
+- `/pet-overlay` shows the pet in its own window on top of every program (Windows), or back inside
+  the app.
+
 ## 0.10.0 - 2026-12-20
 
 ### Added

@@ -40,6 +40,8 @@ entrypoints.
 | `gui/init.ts` | Desktop panel and floating pet | `art`, server RPC |
 | `src/v2.ts` | Server part for OpenCode 2.x: hooks, tools, RPC | `core`, `store` |
 | `src/music.ts` | The song playing on the computer (Windows) | PowerShell |
+| `src/overlay.ts` | The pet in its own always-on-top window (Windows) | PowerShell, WPF |
+| `src/overlay-stage.ts` | Frames and dragging for that window; pure | `gui/art` |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | Expose agent tools; entry point for both hosts | `store`, plugin API |
 | `src/tui.tsx` | Sidebar, home screen, commands | `store`, TUI API |
