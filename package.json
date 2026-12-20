@@ -1,6 +1,6 @@
 {
   "name": "opencode-pet",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "A virtual pet for OpenCode that reacts to what the agent does",
   "keywords": [
     "opencode",

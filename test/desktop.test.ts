@@ -54,6 +54,8 @@ test("the 2.x server follows the session and measures its speed", async () => {
   await done
   const state = await snapshot(() => undefined)
   assert.equal(state.pose, "success")
+  // The host refuses a reply with an `undefined` anywhere in it.
+  assert.deepStrictEqual(state, JSON.parse(JSON.stringify(state)))
   // 80 tokens in 2 s; the reasoning was never streamed, so it is not counted.
   assert.deepEqual(state.speeds, { s: "40 t/s" })
 })

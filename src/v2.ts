@@ -53,12 +53,14 @@ function first(id: string) {
 export async function snapshot(listen: () => Snapshot["song"] = playing): Promise<Snapshot> {
   const pet = await load()
   const pose = poseAt(activity, Date.now())
+  const song = listen()
   return {
     name: pet.name,
     species: pet.species,
-    place: pet.place,
-    speedPlace: pet.speedPlace,
-    song: listen(),
+    // Left out when unset: the host rejects `undefined` as not being JSON.
+    ...(pet.place && { place: pet.place }),
+    ...(pet.speedPlace && { speedPlace: pet.speedPlace }),
+    ...(song && { song }),
     pose,
     caption: caption(pose, problemAt(activity, Date.now())),
     speeds: Object.fromEntries([...meters.keys()].map((id) => [id, sessionLabel(meters, id, Date.now())])),

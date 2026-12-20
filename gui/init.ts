@@ -51,6 +51,7 @@ export default plugin.defineWindow((ctx) => {
     const response = await Server.RpcAsync(RPC, method, input)
     if (!response.ok) {
       notice = response.error ?? "The pet server is not reachable."
+      changed.Fire()
       return undefined
     }
     return response.json?.output ?? response.json
@@ -272,7 +273,9 @@ export default plugin.defineWindow((ctx) => {
     at: "sidebar.footer",
     render: (view) =>
       view.Memo("room", `${changed.Version()}`, () =>
-        pet && !pet.place ? ui.box({ h: PET + LABEL.h }, []) : null,
+        pet
+          ? pet.place ? null : ui.box({ h: PET + LABEL.h }, [])
+          : notice ? ui.text(`Pet: ${notice}`, { size: 11, color: "text-weak" }) : null,
       ),
   })
 

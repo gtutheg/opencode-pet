@@ -63,8 +63,13 @@ so the drawings live there and the pet state comes over RPC.
 3. **Free interaction.** Slash commands run locally in the TUI. Agent tools
    exist only for when you ask the model about the pet.
 4. **Not a game.** The pet only reflects what the agent is doing; the file keeps
-   its name and character.
+   its name, character and the places the user moved it to.
 5. **No build step.** OpenCode runs TypeScript directly.
+6. **A floating pet.** It is drawn on the window overlay, which lets clicks
+   through everywhere but the pet and its label. Places are stored as distances
+   from the left and bottom edges, so they survive a resize.
+7. **RPC replies are plain JSON.** The host rejects a reply containing
+   `undefined`, so unset fields are left out.
 
 ## Out of scope
 

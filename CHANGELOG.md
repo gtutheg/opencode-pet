@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.9.2 - 2026-12-20
+
+### Fixed
+- The pet was invisible in the desktop app since 0.9.0: the host rejected the server's reply when
+  no place had been saved.
+- If the pet cannot be read, the sidebar now says why instead of showing nothing.
+
 ## 0.9.1 - 2026-12-20
 
 ### Changed

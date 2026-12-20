@@ -27,11 +27,13 @@ It reacts to what the agent is doing and costs no model tokens.
 ## Features
 
 - **Eight characters** drawn from vector shapes and animated in colour
-- **Five live poses** that follow the session
+- **Five live poses** that follow the session, shown by the picture rather than by text
 - **A life of its own** when nothing is running: reading, snacking, roller skating, napping and more
 - **Music:** when something plays on your computer (Windows, desktop app), it puts on headphones and shows the song
-- **Drag it around** (desktop app): it parachutes home; dropped low, it first climbs a ladder to the middle of the window
-- **Tokens per second** under the pet, separately for every session
+- **Drag it around** (desktop app): it struggles while held, then parachutes home; dropped low,
+  it first climbs a ladder to the middle of the window
+- **Move it for good:** Alt + drag places the pet and the speed label wherever you like
+- **Tokens per second**, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
 - **Both front ends:** the desktop app and the terminal UI share one pet
 - **No model cost:** the panel and slash commands run locally
@@ -90,10 +92,18 @@ config entries; delete the state file to reset the pet.
 
 ### Desktop app
 
-The pet floats in the bottom left corner of the window. Pick it up with the
-mouse and drop it anywhere; it finds its own way back. **Alt + drag** moves the pet or the speed label for good,
-and the place is remembered. `/pet` opens the **Pet** panel
-with the current speed and the character picker.
+The pet lives at the bottom of the sidebar, floating over the window, with the
+speed under it.
+
+| Do this | What happens |
+| --- | --- |
+| Drag the pet | it struggles, and when let go it goes home by itself |
+| Alt + drag the pet | it stays where you put it, also after a restart |
+| Alt + drag the speed label | the label moves there for good |
+| `/pet` | opens the **Pet** panel with the speed and the character picker |
+
+While something plays on the computer (Windows), the pet wears headphones when
+idle, and the song's title and artist appear above the speed.
 
 ### Terminal UI
 
@@ -134,6 +144,8 @@ estimate speed and does not store any conversation content.
 | Problem | Check |
 | --- | --- |
 | No pet in the app | the plugin is enabled under Settings > Extensions > Plugins; restart the app |
+| `Pet: …` text instead of the pet | the pet's server part failed; the text and `~/.local/share/opencode/log/opencode.log` say why |
+| No song shown | Windows only; the player must show up in the Windows media controls |
 | No pet in the terminal | the entry in `tui.json`; do not start with `--pure` |
 | Terminal sidebar hidden | it needs a wide enough terminal and an open session |
 
