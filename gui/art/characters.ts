@@ -493,196 +493,158 @@ function hex(s: Scene): Shape[] {
   ]
 }
 
-/** A tall anime eye: lashes, a two-tone iris and two highlights. */
-function animeEye(s: Scene, x: number, y: number, iris: string, light: string, side: number): Shape[] {
+/** A big dark chibi eye with a heavy upper lid and two highlights. */
+function chibiEye(s: Scene, x: number, y: number, side: number, iris: string, glow: string): Shape[] {
   if (s.pose === "success" || s.pose === "error" || (s.pose === "idle" && s.t > 0.84)) {
-    return eye(s, x, y, 5.5, iris, side)
+    return eye(s, x, y, 7, iris, side)
   }
-  const lookX = s.pose === "work" ? 1.2 : s.pose === "think" ? 1.5 : 0
-  const lookY = s.pose === "think" ? -1.2 : 0.6
+  const lookX = s.pose === "work" ? wave(s.t * 2) * 1.2 : s.pose === "think" ? 1.6 : 0
+  const lookY = s.pose === "think" ? -1.4 : s.pose === "work" ? 0.8 : 0
   return [
-    oval(x, y, 5.2, 6.4, white),
-    oval(x + lookX, y + lookY, 4.2, 5.4, iris, true),
-    oval(x + lookX, y + lookY + 2.2, 2.8, 2.4, light),
-    oval(x + lookX, y + lookY - 0.4, 1.8, 2.6, ink),
-    oval(x + lookX - 1.5, y + lookY - 2.4, 1.5, 1.7, white),
-    oval(x + lookX + 1.6, y + lookY + 2.2, 0.8, 0.8, white),
-    line(ink, [[x - side * 5.5, y - 4.5], [x, y - 7], [x + side * 6, y - 5], [x + side * 8, y - 7]], 1.4, 0.7),
+    oval(x, y, 7.2, 7.6, white),
+    oval(x + lookX, y + lookY + 0.4, 5.8, 6.8, iris, true),
+    oval(x + lookX, y + lookY + 3.2, 3.6, 2.6, glow),
+    oval(x + lookX + 2, y + lookY - 2.4, 2.2, 2.4, white),
+    oval(x + lookX - 2.4, y + lookY + 2.6, 1, 1, white),
+    line("#1b1420", [[x - side * 6, y - 6.5], [x, y - 8.2], [x + side * 5.5, y - 6.8], [x + side * 8.5, y - 3.5]], 0.7, 1.4),
   ]
 }
 
-/** The long-limbed anime girl: every pose is a different scene. */
-function anime(s: Scene): Shape[] {
-  const { t, pose, dx } = s
-  const skin = "#ffe3d3"
-  const hair = "#453063"
-  const tips = "#8a4fc0"
-  const dress = "#4a3f6e"
-  const frill = "#6a5a9a"
-  const sock = "#6d628c"
-  const boot = "#3c3358"
-  const violet = "#b46bff"
-  const seated = pose === "idle" || pose === "think" || pose === "success"
-  const kneel = pose === "error"
-  // The head and torso sit lower when she kneels.
-  const dy = s.dy * 0.7 + (kneel ? 7 : 0)
-  const x = (pose === "work" ? 36 : 47) + dx
-  const sway = wave(t, 0.25) * 2.5
+const anime = (s: Scene) => chibiGirl(s, SCHOOL)
+const anna = (s: Scene) => chibiGirl(s, GOTHIC)
 
-  const twin = (side: number): Shape[] => {
-    const lift = pose === "work" ? -side * 4 : pose === "success" ? -3 : 0
-    const points: Point[] = [[x + side * 17, 17 + dy], [x + side * 29, 27 + dy + lift], [x + side * 30 + sway, 45 + dy + lift], [x + side * 35 + sway, 58 + dy + lift], [x + side * 31 + sway * 1.5, 66 + dy + lift]]
-    return [
-      line(hair, points.slice(0, 4), 7.5, 3, true),
-      line(tips, points.slice(2), 3.5, 0.8),
-      line("#6b4a94", points.slice(1, 4), 1.4, 0.5),
-      poly(violet, [[x + side * 15, 13 + dy], [x + side * 29, 2 + dy], [x + side * 26, 11 + dy], [x + side * 31, 16 + dy], [x + side * 21, 18 + dy]], true),
-    ]
-  }
-  const leg = (points: Point[], striped: boolean): Shape[] => {
-    const knee = points[1]!
-    const foot = points[2]!
-    const along = (k: number): Point => [knee[0] + (foot[0] - knee[0]) * k, knee[1] + (foot[1] - knee[1]) * k]
-    return [
-      line(skin, [points[0]!, knee], 3.6, 3, true),
-      line(sock, [knee, foot], 3.2, 2.8, true),
-      ...(striped ? [0.15, 0.4, 0.65].map((k) => line(white, [along(k), along(k + 0.08)], 2.8)) : []),
-      line(boot, [along(0.7), foot, [foot[0] + (foot[0] < x ? -4 : 4), foot[1] + 1]], 3.8, 4.2, true),
-      oval(foot[0], foot[1] - 2, 1, 1, violet),
-    ]
-  }
-  const legs: Shape[] = kneel
-    ? [...leg([[x - 6, 76], [x - 20, 92], [x - 6, 94]], true), ...leg([[x + 6, 76], [x + 20, 92], [x + 6, 94]], false)]
-    : seated
-      ? [...leg([[x - 6, 69 + dy], [x - 22, 76 + dy], [x - 19 + wave(t) * 1.5, 93]], true), ...leg([[x + 6, 69 + dy], [x + 22, 73 + dy], [x + 15 - wave(t) * 1.5, 90]], false)]
-      : [...leg([[x - 5, 68 + dy], [x - 12, 79 + dy], [x - 18, 94]], true), ...leg([[x + 5, 68 + dy], [x + 13, 79 + dy], [x + 19, 94]], false)]
+/** What the two chibi girls wear; the body and the poses are the same. */
+interface Look {
+  skin: string
+  hair: string
+  shine: string
+  /** Sweater or bodice, with its hem. */
+  top: string
+  hem: string
+  /** Skirt and hair bow. */
+  cloth: string
+  pleat: string
+  ribbon: string
+  stocking: string
+  shoe: string
+  sole: string
+  iris: string
+  glow: string
+  lips: string
+  gothic: boolean
+}
+
+const SCHOOL: Look = {
+  skin: "#fde6cc", hair: "#2b2a39", shine: "#4a4a60", top: "#d8bf9d", hem: "#bfa27f",
+  cloth: "#343c4c", pleat: "#1f2531", ribbon: "#343c4c", stocking: white, shoe: "#6a4a3c", sole: "#3e2a24",
+  iris: "#2a2833", glow: "#4a4656", lips: "#3a2430", gothic: false,
+}
+
+const GOTHIC: Look = {
+  skin: "#fbe9e4", hair: "#32274a", shine: "#8a5cc0", top: "#3f3654", hem: "#e9e4f5",
+  cloth: "#4a3b68", pleat: "#2a2140", ribbon: "#a93a68", stocking: "#6d628c", shoe: "#453a5e", sole: "#b46bff",
+  iris: "#8d2f6e", glow: "#e06ab0", lips: "#8a2448", gothic: true,
+}
+
+/** A chibi girl with long straight hair and blunt bangs. */
+function chibiGirl(s: Scene, look: Look): Shape[] {
+  const { t, pose, dx } = s
+  const dy = s.dy * 0.7
+  const x = 50 + dx
+  const { skin, hair, shine, top, hem, cloth, ribbon, shoe } = look
+  const sway = wave(t, 0.2) * 1.5
 
   const arm = (side: number): [Point, Point, Point] => {
-    const shoulder: Point = [x + side * 8, 55 + dy]
-    if (kneel) return [shoulder, [x + side * 22, 49 + dy], [x + side * 20, 26 + dy]]
-    if (pose === "work") return side > 0 ? [shoulder, [x + 17, 58 + dy], [x + 25, 53 + dy + wave(t * 2)]] : [shoulder, [x - 18, 62 + dy], [x - 25, 68 + dy]]
-    if (pose === "think" && side < 0) return [shoulder, [x - 18, 66 + dy], [x - 12, 50 + dy + wave(t) * 0.8]]
-    if (pose === "idle" && side < 0) return [shoulder, [x - 17, 64 + dy], [x - 13, 49 + dy]]
-    if (pose === "success" && side < 0) return [shoulder, [x - 18, 60 + dy], [x - 22, 48 + dy + wave(t * 2) * 2]]
-    if (pose === "idle") return [shoulder, [x + 17, 64 + dy], [x + 9, 64 + dy]]
-    return [shoulder, [x + side * 15, 65 + dy], [x + side * 17, 74 + dy]]
+    const shoulder: Point = [x + side * 8, 62 + dy]
+    if (pose === "error") return [shoulder, [x + side * 27, 54 + dy], [x + side * 27, 32 + dy]]
+    if (pose === "success") return [shoulder, [x + side * 22, 58 + dy], [x + side * 31, 45 + dy + wave(t * 2, side / 4) * 2]]
+    if (pose === "think" && side > 0) return [shoulder, [x + 19, 70 + dy], [x + 9, 57 + dy + wave(t) * 0.8]]
+    if (pose === "work") return [shoulder, [x + side * 17, 71 + dy], [x + side * 8, 75 + dy + wave(t * 3, side / 4) * 1.5]]
+    // Hands behind her back, like in the drawing she is based on.
+    return [shoulder, [x + side * 15, 70 + dy], [x + side * 12, 77 + dy]]
   }
   const sleeve = (side: number): Shape[] => {
-    const points = arm(side)
-    const hand = points[2]
+    const [shoulder, elbow, hand] = arm(side)
     return [
-      line(skin, points, 2.9, 2.3, true),
-      // Lace glove on the forearm.
-      line(boot, [[(points[1][0] + hand[0]) / 2, (points[1][1] + hand[1]) / 2], hand], 2.6, 2.3),
-      oval(points[0][0] + side * 1.5, points[0][1] + 1, 5, 4.5, dress, true),
-      oval(hand[0], hand[1], 3, 3, skin, true),
+      line(top, [shoulder, elbow, hand], 4.4, 3.4, true),
+      ...(look.gothic ? [oval((elbow[0] + hand[0] * 2) / 3, (elbow[1] + hand[1] * 2) / 3, 3.4, 3.4, hem, true)] : []),
+      oval(hand[0], hand[1], 2.8, 2.8, skin, true),
     ]
   }
-
+  const leg = (side: number): Shape[] => [
+    line(skin, [[x + side * 5, 79 + dy], [x + side * 5.5, 92]], 2.8, 2.5, true),
+    line(look.stocking, [[x + side * 5.5, look.gothic ? 82 + dy : 89], [x + side * 5.5, 93]], 2.7),
+    ...(look.gothic ? [85, 89].map((y) => line(white, [[x + side * 5.5 - 2.4, y], [x + side * 5.5 + 2.4, y]], 0.8)) : []),
+    oval(x + side * 7, 96, 6, 3, shoe, true),
+    line(look.sole, [[x + side * 4, 94.5], [x + side * 10, 94.5]], 0.8),
+  ]
+  const lock = (side: number): Shape[] => [
+    poly(hair, [[x + side * 19, 22 + dy], [x + side * 26, 26 + dy], [x + side * 26, 50 + dy], [x + side * 25 + sway, 66 + dy], [x + side * 27 + sway, 77 + dy], [x + side * 21 + sway, 66 + dy], [x + side * 19.5, 48 + dy]], true),
+    line(shine, [[x + side * 23, 38 + dy], [x + side * 22.5 + sway, 60 + dy]], 0.7, 0.3),
+  ]
+  const bow: Shape[] = [
+    ...[-1, 1].map((side) => poly(ribbon, [[x, 61 + dy], [x + side * 8, 57.5 + dy], [x + side * 8.5, 65 + dy]], true)),
+    ...[-1, 1].map((side) => line(ribbon, [[x, 62 + dy], [x + side * 4, 71 + dy]], 1.6, 1, true)),
+    oval(x, 61.5 + dy, 2.2, 2.2, ribbon, true),
+  ]
+  // A lace headband with a rose.
+  const headdress: Shape[] = [
+    line("#1c1626", [[x - 19, 11 + dy], [x - 9, 6.5 + dy], [x, 5.5 + dy], [x + 9, 6.5 + dy], [x + 19, 11 + dy]], 1.6),
+    ...[-15, -9, -3, 3, 9, 15].map((o) => oval(x + o, 5.5 + dy + (o * o) / 55, 2.4, 2, hem, true)),
+    oval(x + 17, 10 + dy, 4.6, 4.6, ribbon, true),
+    oval(x + 17, 10 + dy, 2, 2, "#e0648c"),
+  ]
   const laptop: Shape[] = [
-    poly("#1d2a42", [[18, 74], [78, 72], [84, 93], [14, 95]], true),
-    ...[0, 1, 2, 3].map((row) => line([green, cyan, pink, violet][row]!, [[22, 78 + row * 4], [26 + ((Math.floor(t * 8) + row * 3) % 6) * 4, 78 + row * 4]], 0.9)),
-    line(steel, [[8, 96], [90, 95]], 2.4, 2.4, true),
-  ]
-  const ring = (cx: number, cy: number, r: number): Point[] =>
-    Array.from({ length: 25 }, (_, i): Point => [cx + Math.cos((i / 24) * Math.PI * 2) * r, cy + Math.sin((i / 24) * Math.PI * 2) * r])
-  const sigil: Shape[] = [
-    line(violet, ring(12, 72, 12), 0.9),
-    line(violet, ring(12, 72, 9), 0.5),
-    line("#d9a6ff", Array.from({ length: 6 }, (_, i): Point => {
-      const angle = t * Math.PI * 0.4 + (i * Math.PI * 4) / 5
-      return [12 + Math.cos(angle) * 9, 72 + Math.sin(angle) * 9]
-    }), 0.6),
-  ]
-  const bolt = Math.max(0, wave(t))
-  const hand = arm(1)[2]
-  const tip: Point = [hand[0] + 9, hand[1] - 10]
-  const wand: Shape[] = [
-    line("#7fd8ff", [[hand[0] - 9, hand[1] + 9], tip], 1.3, 1.3, true),
-    line(violet, ring(tip[0], tip[1], 4), 1),
-    oval(tip[0], tip[1], 2 + bolt, 2 + bolt, "#ffd9ff"),
-    ...(bolt > 0.25
-      ? [line("#e7b8ff", [tip, [73, 45], [70, 52], [82, 62]], 1.8, 1), line(white, [tip, [73, 45], [70, 52], [82, 62]], 0.6)]
-      : []),
-    ...bug(86, 68 + (bolt > 0.8 ? wave(t * 6) * 3 : 0), t),
-    oval(86, 68, 8, 6, "#8c2f45", true),
-    ...[-1, 1].flatMap((side) => [-4, 0, 4].map((o) => line(red, [[86 + side * 7, 68 + o], [86 + side * 13, 68 + o * 2]], 0.9))),
-    oval(83, 66, 1.4, 1.4, gold),
-    oval(89, 66, 1.4, 1.4, gold),
-  ]
-  const mug = arm(-1)[2]
-  const coffee: Shape[] = [
-    poly(white, [[x + 3, 59 + dy], [x + 13, 59 + dy], [x + 12, 70 + dy], [x + 4, 70 + dy]], true),
-    oval(x + 8, 63 + dy, 2.5, 2.2, ink),
-    line(ink, [[x + 6.5, 67 + dy], [x + 9.5, 67 + dy]], 0.8),
-    line(steel, [[x + 7 + wave(t) * 2, 56 + dy], [x + 9 - wave(t) * 2, 51 + dy]], 0.7),
+    poly("#8f9bb0", [[x - 17, 68 + dy], [x + 17, 68 + dy], [x + 15, 82 + dy], [x - 15, 82 + dy]], true),
+    oval(x, 75 + dy, 2.6, 2.6, cyan),
   ]
   const check: Shape[] = [
-    line(green, ring(83, 83, 12), 1.8),
-    line(green, [[77, 83], [81, 88], [90, 77]], 2.6),
+    oval(86, 82, 11, 11, green, true),
+    line(white, [[80, 82], [84.5, 87], [92, 77]], 2.2),
   ]
-  const firework = (cx: number, cy: number, color: string, offset: number): Shape[] => {
-    const r = 4 + ((t + offset) % 1) * 9
-    return Array.from({ length: 8 }, (_, i) => {
-      const angle = (i / 8) * Math.PI * 2
-      return line(color, [[cx + Math.cos(angle) * r * 0.45, cy + Math.sin(angle) * r * 0.45], [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]], 0.8)
-    })
-  }
-  const tag = (cx: number, cy: number): Shape[] => [
-    poly("#5c1f2c", [[cx - 11, cy - 6], [cx + 11, cy - 6], [cx + 11, cy + 5], [cx - 2, cy + 5], [cx - 6, cy + 10], [cx - 6, cy + 5], [cx - 11, cy + 5]], true),
-    line(red, [[cx - 7, cy - 2], [cx + 7, cy - 2]], 1.1),
-    line(red, [[cx - 7, cy + 2], [cx + 3, cy + 2]], 1.1),
-  ]
-  const fingers = arm(-1)[2]
 
   return [
-    ...(pose === "idle" ? laptop : []),
-    ...(pose === "think" ? sigil : []),
-    ...(pose === "success" ? [...firework(12, 20, cyan, 0), ...firework(86, 42, pink, 0.5), ...check] : []),
-    oval(x, 30 + dy, 23, 22, hair, true),
-    ...twin(-1),
-    ...twin(1),
-    ...legs,
-    // Corset dress with a two-tier ruffled skirt.
-    poly(dress, [[x - 8, 50 + dy], [x + 8, 50 + dy], [x + 6, 61 + dy], [x + 17, 70 + dy], [x - 17, 70 + dy], [x - 6, 61 + dy]], true),
-    ...[-14, -8.5, -3, 3, 8.5, 14].map((o) => oval(x + o, 70 + dy, 3.2, 2.2, frill, true)),
-    line(violet, [[x - 12, 64 + dy], [x - 6, 67 + dy], [x, 64 + dy], [x + 6, 67 + dy], [x + 12, 64 + dy]], 0.7),
-    ...[54, 58].flatMap((y) => [line(violet, [[x - 3, y + dy], [x + 3, y + 4 + dy]], 0.6), line(violet, [[x + 3, y + dy], [x - 3, y + 4 + dy]], 0.6)]),
-    line(skin, [[x, 45 + dy], [x, 51 + dy]], 3.4),
-    line(ink, [[x - 4, 49 + dy], [x, 50 + dy], [x + 4, 49 + dy]], 1.1),
-    oval(x, 52 + dy, 1.5, 1.9, violet),
-    // Face with a soft pointed chin.
-    poly(skin, [[x - 17, 24 + dy], [x + 17, 24 + dy], [x + 17, 34 + dy], [x + 11, 43 + dy], [x, 48 + dy], [x - 11, 43 + dy], [x - 17, 34 + dy]], true),
-    poly(hair, [[x - 21, 36 + dy], [x - 20, 17 + dy], [x - 9, 8 + dy], [x + 9, 8 + dy], [x + 20, 17 + dy], [x + 21, 36 + dy], [x + 16, 25 + dy], [x + 11, 27 + dy], [x + 6, 23 + dy], [x + 1, 28 + dy], [x - 4, 23 + dy], [x - 10, 27 + dy], [x - 16, 25 + dy]], true),
-    line("#7a54a8", [[x - 14, 16 + dy], [x - 4, 11 + dy], [x + 9, 13 + dy]], 1.4, 0.6),
-    line(hair, [[x - 18, 26 + dy], [x - 19, 40 + dy], [x - 15, 52 + dy]], 2.8, 0.6, true),
-    line(hair, [[x + 18, 26 + dy], [x + 19, 40 + dy], [x + 15, 52 + dy]], 2.8, 0.6, true),
-    ...animeEye(s, x - 8, 34 + dy, "#8a35e0", "#e08cff", -1),
-    ...animeEye(s, x + 8, 34 + dy, pose === "success" ? "#8a35e0" : "#1797c4", "#8ff2ff", 1),
-    ...(pose === "work" || pose === "think" ? [line(ink, [[x - 13, 24 + dy], [x - 4, 27 + dy]], 0.9), line(ink, [[x + 13, 24 + dy], [x + 4, 27 + dy]], 0.9)] : []),
-    oval(x - 12, 41 + dy, 3, 1.5, "#ff9bb8"),
-    oval(x + 12, 41 + dy, 3, 1.5, "#ff9bb8"),
-    ...(pose === "idle" ? [line(ink, [[x - 3, 43 + dy], [x, 44.5 + dy], [x + 3.5, 42.5 + dy]], 0.8)] : mouth(s, x, 43 + dy)),
-    ...(pose === "success"
-      ? [
-          // Beanie with a label.
-          poly("#2b2440", [[x - 21, 19 + dy], [x - 18, 7 + dy], [x - 6, 1 + dy], [x + 6, 1 + dy], [x + 18, 7 + dy], [x + 21, 19 + dy]], true),
-          line(frill, [[x - 20, 18 + dy], [x + 20, 18 + dy]], 2.4, 2.4, true),
-          poly(white, [[x + 4, 9 + dy], [x + 14, 9 + dy], [x + 14, 14 + dy], [x + 4, 14 + dy]], true),
-        ]
-      : []),
-    ...sleeve(-1),
-    ...sleeve(1),
-    ...(pose === "idle" ? [line(skin, [[mug[0], mug[1]], [mug[0] + 3, mug[1] - 4]], 1.4), ...coffee, ...bat(85, 22 + wave(t) * 4, t, cyan)] : []),
-    ...(pose === "work" ? wand : []),
-    ...(pose === "error" ? [...tag(13, 66), ...tag(86, 58), ...bat(87, 84 + wave(t * 3) * 3, t * 2, gold)] : []),
-    ...(pose === "success"
-      ? [-2.5, 2.5].map((o) => line(skin, [fingers, [fingers[0] + o, fingers[1] - 8]], 1.4, 1.1, true))
-      : []),
+    // Long straight hair behind the body.
+    poly(hair, [[x - 22, 14 + dy], [x + 22, 14 + dy], [x + 29, 38 + dy], [x + 27, 60 + dy], [x + 31 + sway, 80 + dy], [x + 20, 73 + dy], [x + 18 + sway, 83 + dy], [x + 10, 68 + dy], [x - 10, 68 + dy], [x - 18 + sway, 83 + dy], [x - 20, 73 + dy], [x - 31 + sway, 80 + dy], [x - 27, 60 + dy], [x - 29, 38 + dy]], true),
+    ...leg(-1),
+    ...leg(1),
+    // Pleated skirt under the top.
+    poly(cloth, [[x - 11, 72 + dy], [x + 11, 72 + dy], [x + 16, 84 + dy], [x - 16, 84 + dy]], true),
+    ...[-9, -3, 3, 9].map((o) => line(look.pleat, [[x + o * 0.75, 76 + dy], [x + o * 1.25, 83 + dy]], 0.7)),
+    ...(look.gothic ? [-13, -8, -3, 3, 8, 13].map((o) => oval(x + o, 84 + dy, 3, 2, hem, true)) : []),
+    poly(top, [[x - 8, 55 + dy], [x + 8, 55 + dy], [x + 12, 66 + dy], [x + 14, 78 + dy], [x - 14, 78 + dy], [x - 12, 66 + dy]], true),
+    line(hem, [[x - 12, 75.5 + dy], [x + 12, 75.5 + dy]], 1),
+    ...(look.gothic ? [67, 72].map((y) => line(hem, [[x - 3, y + dy], [x + 3, y + 3 + dy]], 0.6)) : []),
+    ...(look.gothic ? [67, 72].map((y) => line(hem, [[x + 3, y + dy], [x - 3, y + 3 + dy]], 0.6)) : []),
+    ...(pose === "work" ? [] : [...sleeve(-1), ...sleeve(1)]),
+    // Round face with a soft chin.
+    oval(x, 34 + dy, 23, 21, skin, true),
+    ...chibiEye(s, x - 11, 38 + dy, -1, look.iris, look.glow),
+    ...chibiEye(s, x + 11, 38 + dy, 1, look.iris, look.glow),
+    oval(x - 17, 47 + dy, 3.4, 1.8, "#f6b9a8"),
+    oval(x + 17, 47 + dy, 3.4, 1.8, "#f6b9a8"),
+    oval(x, 45.5 + dy, 0.8, 0.8, "#a9775f"),
+    // A small frown while watching and working.
+    ...(pose === "idle" || pose === "work"
+      ? [line(look.lips, [[x - 2.6, 51 + dy], [x, 49.6 + dy], [x + 2.6, 51 + dy]], 0.8)]
+      : mouth(s, x, 49 + dy)),
+    // Blunt bangs and the side locks that frame the face.
+    poly(hair, [[x - 25, 34 + dy], [x - 25.5, 22 + dy], [x - 23, 14 + dy], [x - 18, 8 + dy], [x - 11, 4 + dy], [x - 3, 2.2 + dy], [x + 5, 2.2 + dy], [x + 13, 4.5 + dy], [x + 19, 9 + dy], [x + 23.5, 15 + dy], [x + 25.5, 23 + dy], [x + 25, 34 + dy], [x + 19, 28 + dy], [x + 10, 28.5 + dy], [x + 9, 24 + dy], [x + 8, 28.5 + dy], [x - 7, 28.5 + dy], [x - 8, 24 + dy], [x - 9, 28.5 + dy], [x - 19, 28 + dy]], true),
+    line(shine, [[x - 17, 13 + dy], [x - 7, 8 + dy], [x + 6, 7.5 + dy]], 1.3, 0.6),
+    ...lock(-1),
+    ...lock(1),
+    ...[-1, 1].map((side) => poly(cloth, [[x - 24, 16 + dy], [x - 24 + side * 7, 11 + dy], [x - 24 + side * 6, 21 + dy]], true)),
+    oval(x - 24, 16 + dy, 1.8, 1.8, cloth, true),
+    ...(look.gothic ? headdress : []),
+    ...bow,
+    ...(look.gothic ? [line("#1c1626", [[x - 6, 55 + dy], [x, 56.5 + dy], [x + 6, 55 + dy]], 1.3), oval(x, 57 + dy, 1.4, 1.6, "#ff4d7a")] : []),
+    ...(look.gothic && pose === "idle" ? bat(87, 24 + wave(t) * 4, t, pink) : []),
+    ...(pose === "work" ? [...laptop, ...sleeve(-1), ...sleeve(1), ...bug(87, 24, t)] : []),
+    ...(pose === "success" ? check : []),
   ]
 }
 
-const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime }
+const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime, anna }
 
 export function draw(species: Species, pose: Pose, t: number): Shape[] {
   const s = scene(pose, t)

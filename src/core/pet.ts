@@ -1,6 +1,6 @@
 // Pure game rules: no I/O, no clocks. Every function takes `now` (ms epoch).
 
-export const SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime"] as const
+export const SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"] as const
 export type Species = (typeof SPECIES)[number]
 export type Stage = "hatchling" | "baby" | "adult" | "elder"
 export type Mood = "happy" | "content" | "hungry" | "tired" | "sad"

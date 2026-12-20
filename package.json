@@ -1,6 +1,6 @@
 {
   "name": "opencode-pet",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A virtual pet for OpenCode that grows as you code",
   "keywords": [
     "opencode",

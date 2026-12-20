@@ -10,7 +10,7 @@ It reacts to what the agent is doing and costs no model tokens.
 ![OpenCode terminal 1.19](https://img.shields.io/badge/OpenCode%20terminal-1.19-4ee6ff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b46bff)](LICENSE)
 
-<img src="docs/demo.svg" alt="Seven animated characters cycling through their poses" width="820">
+<img src="docs/demo.svg" alt="Eight animated characters cycling through their poses" width="820">
 
 </div>
 
@@ -26,7 +26,7 @@ It reacts to what the agent is doing and costs no model tokens.
 
 ## Features
 
-- **Seven characters** drawn from vector shapes and animated in colour
+- **Eight characters** drawn from vector shapes and animated in colour
 - **Five live poses** that follow the session
 - **Tokens per second** under the pet, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
@@ -36,7 +36,7 @@ It reacts to what the agent is doing and costs no model tokens.
 ## Characters and poses
 
 <div align="center">
-<img src="docs/characters.svg" alt="All seven characters in all five poses" width="820">
+<img src="docs/characters.svg" alt="All eight characters in all five poses" width="820">
 </div>
 
 | Pose | When |

@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## 0.5.0 - 2026-12-20
+
+### Added
+- Anna, a gothic variant of the anime character.
+
+### Changed
+- The anime character is now a chibi girl with long black hair and a school sweater.
+
 ## 0.4.0 - 2026-12-20
 
 ### Added

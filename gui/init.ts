@@ -83,7 +83,7 @@ export default plugin.defineWindow((ctx) => {
           ui.row({ gap: 8 }, [button(view, "Feed", "feed"), button(view, "Play", "play"), button(view, "Nap", "nap")]),
           ui.segmented({
             value: pet.species,
-            items: ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime"].map((id) => ({ id, value: id, label: id })),
+            items: ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"].map((id) => ({ id, value: id, label: id })),
             onChange: view.Handler((event: { value?: string }) => void act("species", { species: event.value })),
           }),
           ui.text(notice, { size: 12, color: "text-weak" }),

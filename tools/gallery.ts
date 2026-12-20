@@ -15,6 +15,7 @@ const NAMES: Record<Species, string> = {
   dragon: "Dragon",
   hex: "Hex",
   anime: "Anime",
+  anna: "Anna",
 }
 const POSES: [Pose, string][] = [
   ["idle", "Watching"],

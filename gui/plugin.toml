@@ -1,6 +1,6 @@
 id = "opencode-pet"
 name = "OpenCode Pet"
-version = "0.4.0"
+version = "0.5.0"
 contract = "1.22"
 entry = "init.ts"
 description = "An animated companion that reacts to what the agent is doing"
