@@ -3,11 +3,12 @@
 //   node tools/gallery.ts        writes docs/characters.svg
 import { writeFileSync } from "node:fs"
 import { draw } from "../gui/art/characters.ts"
+import { CUSTOM_SHEETS } from "../gui/art/sheets/index.ts"
 import type { Point, Shape } from "../gui/art/shapes.ts"
 import { SPECIES, type Species } from "../src/core/pet.ts"
 import type { Pose } from "../src/core/pose.ts"
 
-const NAMES: Record<Species, string> = {
+const NAMES: Record<string, string> = {
   chameleon: "Chameleon",
   octopus: "Octopus",
   fox: "Fox",
@@ -17,6 +18,7 @@ const NAMES: Record<Species, string> = {
   anime: "Anime",
   anna: "Anna",
 }
+const nameOf = (species: Species) => NAMES[species] ?? CUSTOM_SHEETS[species]?.name ?? species
 const OUTLINE = "#141c2c"
 const BORDER = 1.7
 
@@ -69,7 +71,7 @@ function characters() {
   const cards = SPECIES.map((species, i) => {
     const x = gap + (i % columns) * (w + gap)
     const y = gap + Math.floor(i / columns) * (h + gap)
-    return card(x, y, w, h) + figure(species, "idle", 0.3, x + 5, y + 8, w - 10) + label(NAMES[species], x + w / 2, y + h - 14)
+    return card(x, y, w, h) + figure(species, "idle", 0.3, x + 5, y + 8, w - 10) + label(nameOf(species), x + w / 2, y + h - 14)
   }).join("")
   return page(width, rows * (h + gap) + gap, cards)
 }

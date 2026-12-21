@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { createStage, LABEL, PET, type View } from "../src/overlay-stage.ts"
+import { createStage, LABEL, PET, TOOL, type View } from "../src/overlay-stage.ts"
 import { script } from "../src/overlay.ts"
 
 const screen = { all: { x: 0, y: 0, w: 3840, h: 1080 }, work: { x: 0, y: 0, w: 1920, h: 1040 } }
@@ -69,4 +69,35 @@ test("the window moves itself while dragged, and reports only the drop", () => {
 
 test("the window script can travel as one argument", () => {
   assert.ok(!script.includes('"'))
+})
+
+test("hovering shows Pin and Only here under the pet, inside the work area", () => {
+  const stage = createStage(() => {})
+  stage.resize(screen)
+  assert.equal(stage.frame(view, 0)!.tools, null)
+  const shown = stage.frame(view, 0, true)!
+  assert.deepEqual(shown.tools, { x: 40 + PET / 2 - TOOL.w / 2, y: 852 + PET + 4, w: TOOL.w, h: TOOL.h })
+  assert.ok(shown.label, "the pill returns when the pointer leaves")
+  // Near the bottom edge the toolbar flips above the pet instead of leaving the work area.
+  const low = createStage(() => {})
+  low.resize({ all: screen.all, work: { x: 0, y: 0, w: 1920, h: 1080 } })
+  const nearBottom = low.frame({ ...view, windowPlace: { x: 100, bottom: 0 } }, 0, true)!
+  assert.ok(nearBottom.tools!.y < 960, "flipped above the pet")
+  assert.ok(nearBottom.tools!.y + nearBottom.tools!.h <= 1080)
+  assert.ok(script.includes("type = 'command'"))
+  assert.ok(script.includes("type = 'hover'"))
+  assert.ok(script.includes("type = 'foreground'"))
+  assert.ok(script.includes("'Only here'"))
+})
+
+test("a character imported from a generated sheet also appears in the window", () => {
+  const stage = createStage(() => {})
+  stage.resize(screen)
+  const grabbed = stage.frame({ ...view, species: "mochi" }, 0)!.pet
+  assert.ok(grabbed.xaml.includes("<Polygon"))
+  assert.ok(!grabbed.xaml.includes("NaN") && !grabbed.xaml.includes("undefined"))
+  stage.pointer({ type: "down", target: "pet", x: 0, y: 0, alt: false }, 0)
+  const carried = stage.frame({ ...view, species: "mochi" }, 300)!.pet
+  assert.ok(carried.xaml.includes("<Polygon"))
+  assert.ok(!carried.xaml.includes("NaN") && !carried.xaml.includes("undefined"))
 })

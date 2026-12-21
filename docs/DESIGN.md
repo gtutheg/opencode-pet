@@ -30,11 +30,13 @@ entrypoints.
 
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
-| `src/core/pet.ts` | Name and character, validation | nothing |
+| `src/core/pet.ts` | Name and character, validation | generated sheet ids |
 | `src/core/pose.ts` | Turn session events into a pose | nothing |
 | `src/core/view.ts` | Animation frames, captions, text card | `pet.ts`, `art` |
 | `src/art/raster.ts` | Shapes to coloured quadrant cells | nothing |
-| `gui/art/characters.ts` | The characters, per pose and time | `shapes.ts` |
+| `gui/art/characters.ts` | The characters, per pose and time | `shapes.ts`, `bitmap.ts` |
+| `gui/art/bitmap.ts` | Imported sheet pixels as shapes, motion, idle props | `shapes.ts`, `idle.ts` |
+| `gui/art/sheets/` | Generated sheet data and catalogue of imported characters | `bitmap.ts` (types) |
 | `gui/art/idle.ts` | What it does while idle, and the props | `shapes.ts` |
 | `gui/art/flight.ts` | The way home after a drag | `shapes.ts` |
 | `gui/init.ts` | Desktop panel and floating pet | `art`, server RPC |
@@ -42,6 +44,9 @@ entrypoints.
 | `src/music.ts` | The song playing on the computer (Windows) | PowerShell |
 | `src/overlay.ts` | The pet in its own always-on-top window (Windows) | PowerShell, WPF |
 | `src/overlay-stage.ts` | Frames and dragging for that window; pure | `gui/art` |
+| `tools/import-sheet.ts` | Offline: one generated image to a sheet module | `sharp`, `gui/art/bitmap.ts` |
+| `dsh/index.js`, `dsh/core.js` | DeepSeek Harness Host half: events, state, local endpoint | Node built-ins |
+| `dsh/client/entry.jsx` → `dsh/client.js` | Harness Client bundle: `shell.overlay` canvas, drag, picker | `gui/art`, React from Harness |
 | `src/store.ts` | Load, validate, lock, save | `core`, `node:fs` |
 | `src/server.ts` | Expose agent tools; entry point for both hosts | `store`, plugin API |
 | `src/tui.tsx` | Sidebar, home screen, commands | `store`, TUI API |

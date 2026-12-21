@@ -2,6 +2,7 @@
 import type { TuiPlugin, TuiPluginModule, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
 import { createSignal, For, Show } from "solid-js"
 import { activityAt, type Activity } from "../gui/art/idle.ts"
+import { CUSTOM_SHEETS } from "../gui/art/sheets/index.ts"
 import { cleanName, SPECIES, type Pet } from "./core/pet.ts"
 import { poseAt, problemAt, rest, step, type Pose, type Signal } from "./core/pose.ts"
 import { measureSession, sessionLabel, type Meters, type SpeedSignal } from "./core/speed.ts"
@@ -135,7 +136,7 @@ const tui: TuiPlugin = async (api) => {
       <api.ui.DialogSelect
         title="Choose a species"
         current={pet()?.species}
-        options={SPECIES.map((value) => ({ title: value, value }))}
+        options={SPECIES.map((value) => ({ title: CUSTOM_SHEETS[value]?.name ?? value, value }))}
         onSelect={(option) => {
           api.ui.dialog.clear()
           void change({ species: option.value }, `Your pet is now a ${option.value}.`)

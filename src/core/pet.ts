@@ -1,6 +1,10 @@
 // The pet's saved identity. Pure: no I/O and no clocks.
+import { CUSTOM_SPECIES } from "../../gui/art/sheets/index.ts"
 
-export const SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"] as const
+/** Drawn from vector shapes in gui/art/characters.ts. */
+export const BUILTIN_SPECIES = ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"] as const
+/** Built-in characters plus every sheet imported with tools/import-sheet.ts. */
+export const SPECIES = [...BUILTIN_SPECIES, ...CUSTOM_SPECIES] as const
 export type Species = (typeof SPECIES)[number]
 
 export interface Pet {
@@ -18,6 +22,10 @@ export interface Pet {
   /** Places in that window mode, measured over all monitors. */
   windowPlace?: Place
   windowSpeedPlace?: Place
+  /** Toolbar choice: do not keep the separate window above other windows. */
+  overlayUnpinned?: boolean
+  /** Toolbar choice: show the separate window only while OpenCode is focused. */
+  overlayFocusOnly?: boolean
 }
 
 /** Measured from the left and bottom edges, so it holds when the window resizes. */
@@ -53,6 +61,8 @@ export function normalize(input: unknown): Pet {
     ...(raw.overlay === true && { overlay: true }),
     ...(windowPlace && { windowPlace }),
     ...(windowSpeedPlace && { windowSpeedPlace }),
+    ...(raw.overlayUnpinned === true && { overlayUnpinned: true }),
+    ...(raw.overlayFocusOnly === true && { overlayFocusOnly: true }),
   }
 }
 

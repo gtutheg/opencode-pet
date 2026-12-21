@@ -6,6 +6,7 @@ import { measureSession, sessionLabel, type Meters } from "./core/speed.ts"
 import { caption, card } from "./core/view.ts"
 import { playing, stopMusic } from "./music.ts"
 import { startOverlay } from "./overlay.ts"
+import type { OverlaySettings } from "./overlay.ts"
 import { load, update } from "./store.ts"
 
 // The slice of the 2.x plugin context used here. Declared locally because
@@ -48,6 +49,25 @@ let instances = 0
 
 function openOverlay() {
   return startOverlay({
+    hostNames: ["OpenCode"],
+    async settings(): Promise<OverlaySettings> {
+      const pet = await load()
+      return { pinned: pet.overlayUnpinned !== true, focusOnly: pet.overlayFocusOnly === true }
+    },
+    async updateSettings(patch) {
+      await update((pet) => {
+        const next = { ...pet }
+        if (patch.pinned !== undefined) {
+          if (patch.pinned) delete next.overlayUnpinned
+          else next.overlayUnpinned = true
+        }
+        if (patch.focusOnly !== undefined) {
+          if (patch.focusOnly) next.overlayFocusOnly = true
+          else delete next.overlayFocusOnly
+        }
+        return { pet: next }
+      })
+    },
     async view() {
       const pet = await load()
       if (!pet.overlay) return undefined

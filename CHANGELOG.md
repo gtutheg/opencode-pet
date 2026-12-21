@@ -2,6 +2,27 @@
 
 All notable changes to this project are listed here. Dates are in ISO format.
 
+## Unreleased
+
+### Added
+- AI-generated characters: `npm run sheet -- <image> --id <id> --name "<name>"` imports one sheet
+  containing every pose as an animated pixel-art character for the desktop app and terminal.
+- **Mochi**, an original AI-designed catgirl, as the first sheet-imported character (`mochi`).
+  Her one 4×4 sheet supplies all sixteen drawings: the five live poses, the surprised carried face,
+  and every idle activity. Her generated source is `docs/sheets/mochi-catgirl.jpg`.
+- An original, copyright-safe prompt for generating a complete 16-drawing catgirl sheet in
+  `docs/prompts/original-catgirl-all-activities.md`.
+- **DeepSeek Harness support:** a self-contained DSH bundle in `dsh/` with a draggable floating pet,
+  all nine characters, live poses from Harness agent/tool events, token speed, and a click-to-open
+  character and rename panel. `npm run build:dsh` rebuilds both halves.
+- **Native desktop overlay for DSH:** on Windows the DSH pet now lives in its own always-on-top
+  window, can be dragged anywhere, and has a hover toolbar with **Pin** (always on top) and
+  **Only here** (visible only while DeepSeek Harness is focused). OpenCode's existing overlay
+  shares the same toolbar and remembers both choices.
+- **Full activity sheets:** sheet characters can now carry generated art for all ten idle
+  activities (`read`, `drink`, `eat`, `skate`, `nap`, `music`, `water`, `bubbles`, `yoyo`,
+  `chair`) in one 4×4 image.
+
 ## 0.11.1 - 2026-12-20
 
 ### Fixed

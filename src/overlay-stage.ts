@@ -10,6 +10,8 @@ import type { Place } from "./core/pet.ts"
 
 export const PET = 120
 export const LABEL = { w: 220, h: 58 }
+/** The little hover toolbar under the pet: Pin and Only here. */
+export const TOOL = { w: 174, h: 30 }
 const LOOP = 2400
 
 export interface Rect extends Spot {
@@ -36,6 +38,8 @@ export type Panel = Rect & { xaml: string }
 export interface Frame {
   pet: Panel
   label: Panel | null
+  /** The hover toolbar, or null while the pointer is away. */
+  tools: Rect | null
 }
 
 export interface View extends Snapshot {
@@ -141,7 +145,7 @@ export function createStage(save: (target: Target, place: Place) => void) {
     } else if (target === "pet") trip = plan(spot, home, middle(), now)
   }
 
-  function frame(view: View, now: number): Frame | undefined {
+  function frame(view: View, now: number, hovered = false): Frame | undefined {
     if (!screen) return
     const place = (target: Target, stored: Place | undefined) => {
       const fresh = saved[target]
@@ -212,7 +216,17 @@ export function createStage(save: (target: Target, place: Place) => void) {
           ),
         }
       : null
-    return { pet, label }
+    // The hover toolbar sits right under the pet, in the place of the pill.
+    let tools: Rect | null = null
+    if (hovered) {
+      const bounds = screen.work
+      const x = Math.min(Math.max(spot.x + PET / 2 - TOOL.w / 2, bounds.x + 4), bounds.x + bounds.w - TOOL.w - 4)
+      let y = spot.y + PET + 4
+      if (y + TOOL.h > bounds.y + bounds.h - 4) y = spot.y - TOOL.h - 6
+      y = Math.min(Math.max(y, bounds.y + 4), bounds.y + bounds.h - TOOL.h - 4)
+      tools = { x: Math.round(x), y: Math.round(y), ...TOOL }
+    }
+    return { pet, label, tools }
   }
 
   return {

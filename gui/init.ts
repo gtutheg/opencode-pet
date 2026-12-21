@@ -5,6 +5,7 @@ import { operations } from "./art/canvas.ts"
 import { draw } from "./art/characters.ts"
 import { follow, ladder, parachute, plan, type Spot, type Trip } from "./art/flight.ts"
 import { activityAt } from "./art/idle.ts"
+import { CUSTOM_SPECIES, CUSTOM_SHEETS } from "./art/sheets/index.ts"
 import type { Snapshot } from "./snapshot.ts"
 
 const RPC = "opencode-pet"
@@ -16,6 +17,11 @@ const HOME_LEFT = 42
 const HOME_BOTTOM = 110
 /** The draggable box holding the speed and the song. */
 const LABEL = { w: 180, h: 56 }
+/** Every character in the picker: the drawn ones, then imported sheets by name. */
+const PICKER = [
+  ...["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"].map((id) => ({ id, value: id, label: id })),
+  ...CUSTOM_SPECIES.map((id) => ({ id, value: id, label: CUSTOM_SHEETS[id]?.name ?? id })),
+]
 
 interface Hold {
   target: "pet" | "speed"
@@ -264,7 +270,7 @@ export default plugin.defineWindow((ctx) => {
           ui.text(speedOf(pet, props.sessionId), { size: 16, weight: "semibold" }),
           ui.segmented({
             value: pet.species,
-            items: ["chameleon", "octopus", "fox", "cat", "dragon", "hex", "anime", "anna"].map((id) => ({ id, value: id, label: id })),
+            items: PICKER,
             onChange: view.Handler((event: { value?: string }) => void choose(event.value)),
           }),
           ui.text(notice, { size: 12, color: "text-weak" }),

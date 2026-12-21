@@ -1,7 +1,9 @@
 // The companions, drawn from shapes. `t` runs from 0 to 1 over one animation loop.
 import type { Species } from "../../src/core/pet.ts"
 import type { Pose } from "../../src/core/pose.ts"
+import { drawSheet } from "./bitmap.ts"
 import { props, shift, struggle, type Activity } from "./idle.ts"
+import { CUSTOM_SHEETS } from "./sheets/index.ts"
 import type { Point, Shape } from "./shapes.ts"
 
 const ink = "#141c2c"
@@ -652,10 +654,13 @@ function chibiGirl(s: Scene, look: Look): Shape[] {
   ]
 }
 
-const CHARACTERS: Record<Species, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime, anna }
+const CHARACTERS: Record<string, (s: Scene) => Shape[]> = { chameleon, octopus, fox, cat, dragon, hex, anime, anna }
 
 /** `activity` only shows while nothing is running. */
 export function draw(species: Species, pose: Pose, t: number, activity?: Activity, held = false): Shape[] {
+  // AI-generated characters arrive as a sheet of pictures rather than shapes.
+  const sheet = CUSTOM_SHEETS[species]
+  if (sheet) return drawSheet(sheet, pose, t, activity, held)
   // Nothing else is on its mind while it is being carried.
   const doing = pose === "idle" && !held ? activity : undefined
   const s = scene(pose, t, doing === "nap", held)

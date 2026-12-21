@@ -10,7 +10,7 @@ It reacts to what the agent is doing and costs no model tokens.
 ![OpenCode terminal 1.19](https://img.shields.io/badge/OpenCode%20terminal-1.19-4ee6ff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b46bff)](LICENSE)
 
-<img src="docs/characters.svg" alt="The eight characters" width="820">
+<img src="docs/characters.svg" alt="The nine characters" width="820">
 
 </div>
 
@@ -26,7 +26,11 @@ It reacts to what the agent is doing and costs no model tokens.
 
 ## Features
 
-- **Eight characters** drawn from vector shapes and animated in colour
+- **Nine characters:** eight drawn from vector shapes plus **Mochi**, an original AI-generated
+  catgirl with art for every pose and idle activity, all animated in colour
+- **Bring your own character:** import one AI-generated sheet with every pose and it becomes a selectable,
+  animated pet ([how](docs/IMAGE_CHARACTERS.md),
+  [original copyright-safe catgirl prompt with every idle activity](docs/prompts/original-catgirl-all-activities.md))
 - **Five live poses** that follow the session, shown by the picture rather than by text
 - **A life of its own** when nothing is running: reading, snacking, roller skating, napping and more
 - **Music:** when something plays on your computer (Windows, desktop app), it puts on headphones and shows the song
@@ -37,6 +41,8 @@ It reacts to what the agent is doing and costs no model tokens.
 - **Tokens per second**, separately for every session
 - **Error reporting:** on "Too many requests" and other failures the pet panics and shows the message
 - **Both front ends:** the desktop app and the terminal UI share one pet
+- **DeepSeek Harness:** the [DSH bundle](dsh/README.md) shows the same animated characters in a
+  draggable floating overlay inside DeepSeek Harness, with a picker and rename panel
 - **No model cost:** the panel and slash commands run locally
 
 ## Characters and poses
@@ -132,6 +138,13 @@ speed is that of the session that was active last.
 The pictures need true colour. They are 36×18 cells from 50 terminal rows,
 28×14 from 36 rows, and hidden on shorter terminals.
 
+### DeepSeek Harness
+
+The [DSH adapter](dsh/README.md) is a self-contained bundle in `dsh/`. Add that folder under
+DeepSeek Harness **Plugins > Add plugin** and a draggable pet floats over the Harness window.
+It follows Harness agent and tool activity with its own poses and token speed; click it to choose
+any character (including Mochi) or rename it.
+
 ### Asking the agent
 
 "Show my pet" or "rename my pet to Pixel" use the `pet_status` and
@@ -172,6 +185,7 @@ npm test            # rules, storage, rendering, the 2.x server
 npm run typecheck
 npm run gallery     # redraw the README picture
 npm run preview -- preview.png   # check the terminal drawing
+npm run sheet -- sheet.png --id mochi --name "Mochi" --cols 4 --rows 4 --order all   # import a full activity sheet
 ```
 
 There is no build step. See [docs/DESIGN.md](docs/DESIGN.md) for the
